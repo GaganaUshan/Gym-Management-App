@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -13,6 +13,9 @@ import {
   Target,
   ClipboardList,
   LogOut,
+  Menu,
+  X,
+  Info,
 } from 'lucide-react';
 import { BodyflowMark, CentraqubeBadge } from '@/components/brand/Brand';
 import { useAuth } from '@/context/AuthContext';
@@ -28,6 +31,13 @@ const TOP_PILLS = [
   { href: '/activity', label: 'Activity', icon: Activity },
 ];
 
+const MOBILE_QUICK_RAIL = [
+  { href: '/journey', label: 'Journey', icon: GitBranch },
+  { href: '/onboarding', label: 'Assessment', icon: ClipboardList },
+  { href: '/goals', label: 'Goals', icon: Target },
+  { href: '/about', label: 'About', icon: Info },
+];
+
 const MOBILE_DOCK = [
   { href: '/home', label: 'Home', icon: Home },
   { href: '/nutrition', label: 'Nutrition', icon: Utensils },
@@ -40,8 +50,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, logout } = useAuth();
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  // Close mobile sheet on route change
+  useEffect(() => {
+    setSheetOpen(false);
+  }, [pathname]);
 
   const handleSignOut = async () => {
+    setSheetOpen(false);
     await logout();
     router.push('/');
   };
@@ -49,7 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className={styles.viewport}>
       <div className={styles.frame}>
-        {/* Futuristic Graphite Top Chrome Bar (Inspired by reference) */}
+        {/* Futuristic Graphite Top Chrome Bar (iOS safe-area aware) */}
         <header className={styles.chromeBar}>
           <div className={styles.brandTab}>
             <Link href="/home" className={styles.brandLink}>
@@ -86,10 +103,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {(profile?.fullName || 'Member').split(' ')[0]}
               </span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setSheetOpen((v) => !v)}
+              className={`${styles.chromeIconBtn} ${styles.mobileMenuBtn}`}
+              aria-label={sheetOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={sheetOpen}
+            >
+              {sheetOpen ? <X size={17} /> : <Menu size={17} />}
+            </button>
+
             <button
               type="button"
               onClick={handleSignOut}
-              className={styles.chromeIconBtn}
+              className={`${styles.chromeIconBtn} ${styles.desktopSignOut}`}
               title="Sign out"
               aria-label="Sign out"
             >
@@ -100,6 +128,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Sculpted Warm Stone Canvas */}
         <main className={styles.canvas}>
+          {/* Mobile Horizontal Quick-Access Rail (1-tap access to Journey, Assessment, Goals) */}
+          <nav className={styles.mobileQuickRail} aria-label="Quick sections">
+            {MOBILE_QUICK_RAIL.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`${styles.quickPill} ${active ? styles.quickPillActive : ''}`}
+                >
+                  <Icon size={13} strokeWidth={2} />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
           <div className={styles.canvasInner}>{children}</div>
 
           <footer className={styles.canvasFooter}>
@@ -111,8 +156,65 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Floating Bottom Pill Dock (Primary mobile nav + compact quick dock) */}
-      <nav className={styles.floatingDock} aria-label="Primary navigation">
+      {/* iOS-Style Slide-Up Quick Navigation Sheet (Mobile) */}
+      {sheetOpen && (
+        <div
+          className={styles.sheetBackdrop}
+          onClick={() => setSheetOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
+          <div
+            className={`${styles.sheetPanel} anim-sheet-up`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.sheetHandle} aria-hidden="true" />
+            <div className={styles.sheetHeader}>
+              <div>
+                <span className={styles.sheetLabel}>Navigation</span>
+                <strong className={styles.sheetTitle}>{profile?.fullName || 'BODYFLOW'}</strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSheetOpen(false)}
+                className={styles.sheetClose}
+                aria-label="Close navigation menu"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className={styles.sheetGrid}>
+              {[...TOP_PILLS, { href: '/profile', label: 'Profile', icon: User }, { href: '/about', label: 'About', icon: Info }].map(
+                ({ href, label, icon: Icon }) => {
+                  const active = pathname === href || pathname.startsWith(`${href}/`);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      className={`${styles.sheetItem} ${active ? styles.sheetItemActive : ''}`}
+                    >
+                      <span className={styles.sheetHex}>
+                        <Icon size={16} />
+                      </span>
+                      <span>{label}</span>
+                    </Link>
+                  );
+                }
+              )}
+            </div>
+
+            <button type="button" onClick={handleSignOut} className={styles.sheetSignOut}>
+              <LogOut size={15} />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Frosted Bottom Pill Dock (Apple iOS Home-Indicator Safe) */}
+      <nav className={styles.floatingDock} aria-label="Primary mobile navigation">
         {MOBILE_DOCK.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -121,7 +223,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href={href}
               className={`${styles.dockItem} ${active ? styles.dockItemActive : ''}`}
             >
-              <Icon size={17} strokeWidth={active ? 2.2 : 1.8} />
+              <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
               <span>{label}</span>
             </Link>
           );

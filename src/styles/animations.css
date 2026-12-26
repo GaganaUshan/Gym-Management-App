@@ -88,6 +88,33 @@
   animation: scaleIn var(--duration-base) var(--ease-out-expo) both;
 }
 
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dockPop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.anim-sheet-up {
+  animation: sheetUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .anim-spin {
   animation: spin 0.75s linear infinite;
 }

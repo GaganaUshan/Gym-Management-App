@@ -40,9 +40,9 @@
 }
 
 .metricsStrip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem 2.25rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1.25rem;
   align-items: baseline;
 }
 
@@ -112,21 +112,25 @@
 .railNodeBtn {
   position: relative;
   z-index: 1;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
   clip-path: var(--polygon-hex);
   border: none;
   background: var(--bg-card-pure);
   color: var(--text-secondary);
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: transform var(--duration-fast) var(--ease-out-expo), background-color var(--duration-fast) ease;
+}
+
+.railNodeBtn:active {
+  transform: scale(0.92);
 }
 
 .railNodeBtn:hover {
@@ -252,6 +256,12 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .metricsStrip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 2.25rem;
   }
 
   .grid2 {
