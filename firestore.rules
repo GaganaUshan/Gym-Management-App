@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // User profile & nested personal subcollections
+    match /users/{userId} {
+      allow read, create, update, delete: if isOwner(userId);
+
+      // Personal preferences (units, body model variant, notifications)
+      match /preferences/{prefId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Multi-stage body assessments (save & resume)
+      match /body_assessments/{assessmentId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Fitness & wellness goals
+      match /fitness_goals/{goalId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Body measurements (weight, waist, chest, arms, thighs)
+      match /body_measurements/{measurementId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // My Body Journey stages (7-stage interactive workflow)
+      match /body_journey_stages/{stageKey} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Future user-owned modules: meal_logs, nutrition_plans, eating_schedules, workout_logs, push_subscriptions
+      match /meal_logs/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /nutrition_plans/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /eating_schedules/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /workout_plans/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /workout_logs/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /push_subscriptions/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Shared read-only reference catalogues (future nutrition & exercise engines)
+    match /food_items/{itemId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /exercise_library/{exerciseId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

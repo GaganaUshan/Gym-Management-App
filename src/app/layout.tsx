@@ -1,0 +1,54 @@
+import type { Metadata, Viewport } from 'next';
+import { AuthProvider } from '@/context/AuthContext';
+import { PwaRegister } from '@/components/pwa/PwaRegister';
+import '@/styles/tokens.css';
+import '@/styles/animations.css';
+import '@/styles/globals.css';
+
+export const metadata: Metadata = {
+  title: 'BODYFLOW — Understand Your Body. Build Your Balance.',
+  description:
+    'BODYFLOW is a personal body and wellness management platform developed by CENTRAQUBE. Understand your body, define realistic goals, and build sustainable consistency.',
+  applicationName: 'BODYFLOW',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'BODYFLOW',
+  },
+  icons: {
+    icon: '/icons/icon-192.svg',
+    apple: '/icons/icon-192.svg',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#F8F7F4',
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+        />
+      </head>
+      <body>
+        <AuthProvider>
+          <PwaRegister />
+          {children}
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}

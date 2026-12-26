@@ -1,0 +1,106 @@
+.markWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  user-select: none;
+}
+
+.polygonEmblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--duration-base) var(--ease-out-expo);
+}
+
+.markWrap:hover .polygonEmblem {
+  transform: rotate(6deg) scale(1.03);
+}
+
+.emblemSvg {
+  display: block;
+}
+
+.sm .emblemSvg {
+  width: 28px;
+  height: 28px;
+}
+
+.md .emblemSvg {
+  width: 34px;
+  height: 34px;
+}
+
+.lg .emblemSvg {
+  width: 44px;
+  height: 44px;
+}
+
+.wordmarkGroup {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-primary);
+}
+
+.sm .wordmark {
+  font-size: 0.92rem;
+}
+
+.md .wordmark {
+  font-size: 1.05rem;
+}
+
+.lg .wordmark {
+  font-size: 1.35rem;
+}
+
+.tagline {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  margin-top: 2px;
+}
+
+.centraqube {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.cqDot {
+  width: 6px;
+  height: 6px;
+  background: var(--accent-sage);
+  clip-path: var(--polygon-hex);
+  flex-shrink: 0;
+}
+
+.cq_pill {
+  padding: 0.35rem 0.75rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-xs);
+}
+
+.cq_inline {
+  color: var(--text-muted);
+}
+
+.cq_footer {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}

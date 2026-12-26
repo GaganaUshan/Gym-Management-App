@@ -1,0 +1,198 @@
+export type UnitSystem = 'metric' | 'imperial';
+export type BodyModelVariant = 'female' | 'male';
+export type BiologicalSex = 'female' | 'male' | 'prefer_not_to_say';
+
+export type GoalType =
+  | 'weight_loss'
+  | 'weight_gain'
+  | 'muscle_development'
+  | 'fat_reduction'
+  | 'body_recomposition'
+  | 'general_fitness'
+  | 'lifestyle_consistency';
+
+export type GoalStatus = 'active' | 'paused' | 'completed';
+
+export type JourneyStageStatus =
+  | 'completed'
+  | 'in_progress'
+  | 'upcoming'
+  | 'needs_attention';
+
+export type JourneyStageKey =
+  | 'initial_assessment'
+  | 'goal_configuration'
+  | 'nutrition_analysis'
+  | 'personal_plan_generation'
+  | 'daily_execution'
+  | 'weekly_review'
+  | 'continuous_improvement';
+
+export interface UserProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  photoURL?: string | null;
+  authProvider: 'password' | 'google';
+  dateOfBirth?: string | null;
+  biologicalSex?: BiologicalSex | null;
+  heightCm?: number | null;
+  currentWeightKg?: number | null;
+  waistCm?: number | null;
+  country?: string | null;
+  unitSystem: UnitSystem;
+  onboardingCompleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserPreferences {
+  unitSystem: UnitSystem;
+  bodyModelVariant: BodyModelVariant;
+  allowOfflineCache: boolean;
+  notifications: {
+    eatingReminders: boolean;
+    hydrationReminders: boolean;
+    exerciseReminders: boolean;
+    weeklyReviewReminders: boolean;
+    optionalFastingReminders: boolean;
+  };
+  updatedAt: string;
+}
+
+export interface BodyAssessment {
+  id: string;
+  userId: string;
+  currentStage: number; // 1..6
+  isCompleted: boolean;
+  stage1Personal?: Record<string, unknown>;
+  stage2BodyCharacteristics?: Record<string, unknown>;
+  stage3EatingBehaviour?: Record<string, unknown>;
+  stage4Lifestyle?: Record<string, unknown>;
+  stage5Goals?: Record<string, unknown>;
+  stage6HealthSafety?: Record<string, unknown>;
+  requiresProfessionalGuidance: boolean;
+  completedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FitnessGoal {
+  id: string;
+  userId: string;
+  goalType: GoalType;
+  status: GoalStatus;
+  targetWeightKg?: number | null;
+  targetDate?: string | null;
+  motivation?: string | null;
+  commitmentLevel?: 'light' | 'moderate' | 'dedicated' | null;
+  weeklyExerciseMinutes?: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BodyMeasurement {
+  id: string;
+  userId: string;
+  recordedOn: string; // YYYY-MM-DD
+  weightKg?: number | null;
+  waistCm?: number | null;
+  chestCm?: number | null;
+  armsCm?: number | null;
+  thighsCm?: number | null;
+  notes?: string | null;
+  createdAt: string;
+}
+
+export interface BodyJourneyStage {
+  stageKey: JourneyStageKey;
+  stageNumber: number;
+  title: string;
+  description: string;
+  status: JourneyStageStatus;
+  completionPct: number;
+  phaseAvailable: boolean; // true for Stage 01 & 02 in Phase 1-3; foundation state for 03-07
+  unlockedAt?: string | null;
+  completedAt?: string | null;
+  updatedAt: string;
+}
+
+export const INITIAL_JOURNEY_STAGES: Omit<BodyJourneyStage, 'updatedAt'>[] = [
+  {
+    stageKey: 'initial_assessment',
+    stageNumber: 1,
+    title: 'Initial Assessment',
+    description: 'Understand your body, lifestyle, eating habits, and current baseline.',
+    status: 'in_progress',
+    completionPct: 0,
+    phaseAvailable: true,
+    unlockedAt: new Date().toISOString(),
+    completedAt: null,
+  },
+  {
+    stageKey: 'goal_configuration',
+    stageNumber: 2,
+    title: 'Goal Configuration',
+    description: 'Define realistic personal targets aligned with your schedule and wellbeing.',
+    status: 'upcoming',
+    completionPct: 0,
+    phaseAvailable: true,
+    unlockedAt: null,
+    completedAt: null,
+  },
+  {
+    stageKey: 'nutrition_analysis',
+    stageNumber: 3,
+    title: 'Nutrition Analysis',
+    description: 'Prepare your nutritional profile, food preferences, and Sri Lankan & global meal foundations.',
+    status: 'upcoming',
+    completionPct: 0,
+    phaseAvailable: false,
+    unlockedAt: null,
+    completedAt: null,
+  },
+  {
+    stageKey: 'personal_plan_generation',
+    stageNumber: 4,
+    title: 'Personal Plan Generation',
+    description: 'Assemble an adaptive eating schedule and balanced activity framework.',
+    status: 'upcoming',
+    completionPct: 0,
+    phaseAvailable: false,
+    unlockedAt: null,
+    completedAt: null,
+  },
+  {
+    stageKey: 'daily_execution',
+    stageNumber: 5,
+    title: 'Daily Execution',
+    description: 'Track daily actions, hydration, meals, and movement with calm consistency.',
+    status: 'upcoming',
+    completionPct: 0,
+    phaseAvailable: false,
+    unlockedAt: null,
+    completedAt: null,
+  },
+  {
+    stageKey: 'weekly_review',
+    stageNumber: 6,
+    title: 'Weekly Review',
+    description: 'Reflect on weekly trends, measurements, energy levels, and habit patterns.',
+    status: 'upcoming',
+    completionPct: 0,
+    phaseAvailable: false,
+    unlockedAt: null,
+    completedAt: null,
+  },
+  {
+    stageKey: 'continuous_improvement',
+    stageNumber: 7,
+    title: 'Continuous Improvement',
+    description: 'Refine your journey as your body, goals, and lifestyle evolve over time.',
+    status: 'upcoming',
+    completionPct: 0,
+    phaseAvailable: false,
+    unlockedAt: null,
+    completedAt: null,
+  },
+];
