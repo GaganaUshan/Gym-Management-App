@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { AuthProvider } from '@/context/AuthContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 import { PwaRegister } from '@/components/pwa/PwaRegister';
 import '@/styles/tokens.css';
 import '@/styles/animations.css';
@@ -46,10 +47,12 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <AuthProvider>
-          <PwaRegister />
-          {children}
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <PwaRegister />
+            {children}
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

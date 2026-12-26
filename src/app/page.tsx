@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Plus } from 'lucide-react';
 import { BodyflowMark, CentraqubeBadge } from '@/components/brand/Brand';
 import { Button, PolygonBackdrop } from '@/components/ui';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import styles from './page.module.css';
 
 export default function LandingPage() {
@@ -26,6 +27,7 @@ export default function LandingPage() {
           </nav>
 
           <div className={styles.chromeActions}>
+            <ThemeToggle />
             <Link href="/login" className={styles.signInPill}>
               Sign In
             </Link>

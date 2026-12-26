@@ -16,9 +16,12 @@ import {
   Menu,
   X,
   Info,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { BodyflowMark, CentraqubeBadge } from '@/components/brand/Brand';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import styles from './AppShell.module.css';
 
 const TOP_PILLS = [
@@ -50,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // Close mobile sheet on route change
@@ -91,6 +95,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className={styles.chromeRight}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={styles.chromeIconBtn}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+
             <Link
               href="/profile"
               className={`${styles.profileChip} ${pathname === '/profile' ? styles.profileChipActive : ''}`}

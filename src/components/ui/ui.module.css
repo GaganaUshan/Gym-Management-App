@@ -51,12 +51,12 @@
 }
 
 .btn_primary {
-  background: var(--bg-chrome-deep);
+  background: var(--text-primary);
   color: var(--text-inverse);
 }
 
 .btn_primary:hover:not(:disabled) {
-  background: #141615;
+  opacity: 0.9;
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
 }
@@ -68,7 +68,7 @@
 }
 
 .btn_sage:hover:not(:disabled) {
-  background: #dfff28;
+  filter: brightness(0.95);
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
 }
@@ -117,7 +117,7 @@
 /* Futuristic Airy Cards */
 .card {
   background: var(--bg-card);
-  border: 1px solid rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--card-border-edge);
   border-radius: var(--radius-lg);
   padding: 1.35rem;
   box-shadow: var(--shadow-xs);
@@ -229,8 +229,8 @@
 .input:focus,
 .select:focus {
   outline: none;
-  border-color: var(--bg-chrome-deep);
-  box-shadow: 0 0 0 3px rgba(232, 255, 71, 0.45);
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 3px var(--volt-soft);
 }
 
 .input_withIcon {

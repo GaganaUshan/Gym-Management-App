@@ -262,7 +262,7 @@
 
 .flowCard {
   background: var(--bg-card);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--card-border-edge);
   border-radius: var(--radius-lg);
   padding: 0.85rem 1rem;
   display: flex;

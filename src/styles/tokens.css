@@ -1,5 +1,6 @@
-:root {
-  /* Futuristic Warm Stone + Graphite + Electric Pastel Volt Palette */
+:root,
+[data-theme='light'] {
+  /* Light Mode — Futuristic Warm Stone + Graphite Chrome */
   --bg-chrome: #3e403e;
   --bg-chrome-deep: #252726;
   --bg-canvas: #e5e6e0;
@@ -25,20 +26,11 @@
   --accent-sage-deep: #1a1c1b;
   --accent-sage-border: #d3d5cd;
   --accent-peach-border: #e4cbbd;
-
-  /* Signature Pastel Volt-Lime & Soft Accents */
-  --volt: #e8ff47;
-  --volt-soft: #f2ff8c;
-  --volt-ink: #1a1c1b;
-
-  --accent-sage: #8bb59e;
-  --accent-sage-soft: #e3efe7;
-  --accent-lavender: #b4abd9;
-  --accent-lavender-soft: #ece9f7;
-  --accent-peach: #e4b5a0;
-  --accent-peach-soft: #f7eae3;
-  --accent-mist: #9ec0d6;
-  --accent-mist-soft: #e6f0f7;
+  --card-border-edge: rgba(255, 255, 255, 0.88);
+  --dock-bg: rgba(255, 255, 255, 0.9);
+  --chrome-pill-bg: rgba(255, 255, 255, 0.84);
+  --chrome-pill-active: #ffffff;
+  --chrome-pill-ink: #1a1c1b;
 
   /* Semantic */
   --state-success: #3e7a5b;
@@ -48,11 +40,16 @@
   --state-danger: #b85050;
   --state-danger-bg: #f6e4e4;
 
-  /* Subtle Futuristic Elevation */
+  /* Elevation */
   --shadow-xs: 0 1px 2px rgba(26, 28, 27, 0.04);
   --shadow-sm: 0 8px 24px rgba(26, 28, 27, 0.06);
   --shadow-md: 0 16px 40px rgba(26, 28, 27, 0.08);
   --shadow-dock: 0 12px 32px rgba(26, 28, 27, 0.14);
+
+  /* Default Accent (Volt Lime) */
+  --volt: #e8ff47;
+  --volt-soft: rgba(232, 255, 71, 0.22);
+  --volt-ink: #1a1c1b;
 
   /* Radii & Polygonic Geometry */
   --radius-sm: 10px;
@@ -76,4 +73,93 @@
 
   /* Layout */
   --container-max: 1120px;
+}
+
+/* Dark Mode — Futuristic Obsidian + Matte Charcoal HUD */
+[data-theme='dark'] {
+  --bg-chrome: #0a0b0b;
+  --bg-chrome-deep: #242826;
+  --bg-canvas: #131514;
+  --bg-surface: #1b1e1d;
+  --bg-card: #1c201e;
+  --bg-card-pure: #232826;
+  --bg-pill-muted: #292e2c;
+
+  --text-primary: #f2f4f0;
+  --text-secondary: #a5aba6;
+  --text-muted: #767d78;
+  --text-inverse: #111312;
+
+  --line-subtle: #2b302e;
+  --line-strong: #3b423f;
+  --line-rail: #343a37;
+  --line-dark: #48504d;
+  --border-subtle: #2b302e;
+  --border-strong: #3b423f;
+  --bg-subtle: #1b1e1d;
+  --accent-sage-deep: #f2f4f0;
+  --accent-sage-border: #2f3532;
+  --accent-peach-border: #43342c;
+  --card-border-edge: rgba(255, 255, 255, 0.07);
+  --dock-bg: rgba(24, 27, 26, 0.9);
+  --chrome-pill-bg: rgba(255, 255, 255, 0.1);
+  --chrome-pill-active: #252a28;
+  --chrome-pill-ink: #f2f4f0;
+
+  --state-success: #6ee7b7;
+  --state-success-bg: rgba(110, 231, 183, 0.12);
+  --state-warning: #fbbf24;
+  --state-warning-bg: rgba(251, 191, 36, 0.12);
+  --state-danger: #f87171;
+  --state-danger-bg: rgba(248, 113, 113, 0.14);
+
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.5);
+  --shadow-dock: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+/* Selectable Accent Presets */
+[data-accent='volt'] {
+  --volt: #e8ff47;
+  --volt-soft: rgba(232, 255, 71, 0.22);
+  --volt-ink: #1a1c1b;
+}
+
+[data-accent='sky'] {
+  --volt: #7dd3fc;
+  --volt-soft: rgba(125, 211, 252, 0.22);
+  --volt-ink: #0f172a;
+}
+
+[data-accent='mint'] {
+  --volt: #6ee7b7;
+  --volt-soft: rgba(110, 231, 183, 0.22);
+  --volt-ink: #0f2019;
+}
+
+[data-accent='lavender'] {
+  --volt: #c4b5fd;
+  --volt-soft: rgba(196, 181, 253, 0.24);
+  --volt-ink: #1a152b;
+}
+
+[data-accent='peach'] {
+  --volt: #fdba74;
+  --volt-soft: rgba(253, 186, 116, 0.24);
+  --volt-ink: #241609;
+}
+
+[data-accent='rose'] {
+  --volt: #fda4af;
+  --volt-soft: rgba(253, 164, 175, 0.24);
+  --volt-ink: #271015;
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

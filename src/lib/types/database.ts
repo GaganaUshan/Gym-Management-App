@@ -1,6 +1,8 @@
 export type UnitSystem = 'metric' | 'imperial';
 export type BodyModelVariant = 'female' | 'male';
 export type BiologicalSex = 'female' | 'male' | 'prefer_not_to_say';
+export type ThemeMode = 'light' | 'dark';
+export type AccentPreset = 'volt' | 'sky' | 'mint' | 'lavender' | 'peach' | 'rose';
 
 export type GoalType =
   | 'weight_loss'
@@ -49,6 +51,11 @@ export interface UserProfile {
 export interface UserPreferences {
   unitSystem: UnitSystem;
   bodyModelVariant: BodyModelVariant;
+  themeMode?: ThemeMode;
+  accentPreset?: AccentPreset;
+  reducedMotion?: boolean;
+  dailyCalorieTarget?: number | null;
+  weeklyActivityTargetMin?: number | null;
   allowOfflineCache: boolean;
   notifications: {
     eatingReminders: boolean;
