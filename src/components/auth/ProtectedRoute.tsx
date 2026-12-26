@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { BodyflowMark } from '@/components/brand/Brand';
+import { LoadingScreen } from '@/components/ui/LoadingScreen';
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { firebaseUser, loading } = useAuth();
@@ -16,24 +16,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }, [loading, firebaseUser, router]);
 
   if (loading || !firebaseUser) {
-    return (
-      <div
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '1rem',
-          background: 'var(--bg-canvas)',
-        }}
-      >
-        <BodyflowMark size="md" />
-        <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-          Preparing your personal space...
-        </p>
-      </div>
-    );
+    return <LoadingScreen message="Preparing your personal space..." />;
   }
 
   return <>{children}</>;

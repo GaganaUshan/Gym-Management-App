@@ -1,5 +1,21 @@
 import styles from './Brand.module.css';
 
+interface BodyflowLogoProps {
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  framed?: boolean;
+}
+
+export function BodyflowLogo({ size = 'md', framed = true }: BodyflowLogoProps) {
+  return (
+    <span
+      className={`${styles.logoFrame} ${styles[`logo_${size}`]} ${framed ? styles.logoFramed : ''}`}
+      aria-hidden="true"
+    >
+      <span className={styles.logoMask} />
+    </span>
+  );
+}
+
 interface BodyflowMarkProps {
   size?: 'sm' | 'md' | 'lg';
   showTagline?: boolean;
@@ -13,22 +29,7 @@ export function BodyflowMark({
 }: BodyflowMarkProps) {
   return (
     <div className={`${styles.markWrap} ${styles[size]} ${styles[`tone_${tone}`]}`}>
-      <span className={styles.polygonEmblem} aria-hidden="true">
-        <svg viewBox="0 0 36 36" fill="none" className={styles.emblemSvg}>
-          <polygon
-            points="18,2 32,10 32,26 18,34 4,26 4,10"
-            fill="var(--volt)"
-            stroke="var(--volt-ink)"
-            strokeWidth="1.5"
-          />
-          <polygon
-            points="18,2 32,10 18,18 4,10"
-            fill="#FFFFFF"
-            fillOpacity="0.38"
-          />
-          <circle cx="18" cy="18" r="3.2" fill="var(--volt-ink)" />
-        </svg>
-      </span>
+      <BodyflowLogo size={size} framed />
       <div className={styles.wordmarkGroup}>
         <span className={styles.wordmark}>BODYFLOW</span>
         {showTagline && <span className={styles.tagline}>Personal Body System</span>}

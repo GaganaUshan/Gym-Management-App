@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { PwaRegister } from '@/components/pwa/PwaRegister';
+import { AppSplash } from '@/components/ui/LoadingScreen';
 import '@/styles/tokens.css';
 import '@/styles/animations.css';
 import '@/styles/globals.css';
@@ -52,6 +53,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <AuthProvider>
+            <AppSplash />
             <PwaRegister />
             {children}
           </AuthProvider>

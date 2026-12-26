@@ -5,7 +5,7 @@
   user-select: none;
 }
 
-.polygonEmblem {
+.logoFrame {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -13,27 +13,54 @@
   transition: transform var(--duration-base) var(--ease-out-expo);
 }
 
-.markWrap:hover .polygonEmblem {
-  transform: rotate(12deg) scale(1.04);
+.logoFramed {
+  background: #1a1c1b;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 4px;
+  box-shadow: var(--shadow-xs);
 }
 
-.emblemSvg {
+.markWrap:hover .logoFrame {
+  transform: scale(1.05);
+}
+
+.logoMask {
   display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--volt);
+  -webkit-mask-image: url('/icons/bodyflow-logo.png');
+  mask-image: url('/icons/bodyflow-logo.png');
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  transition: background-color 240ms ease;
 }
 
-.sm .emblemSvg {
-  width: 26px;
-  height: 26px;
-}
-
-.md .emblemSvg {
+.logo_sm {
   width: 32px;
+  height: 28px;
+}
+
+.logo_md {
+  width: 38px;
   height: 32px;
 }
 
-.lg .emblemSvg {
-  width: 40px;
+.logo_lg {
+  width: 48px;
   height: 40px;
+}
+
+.logo_xl {
+  width: 112px;
+  height: 76px;
+  border-radius: 22px;
+  padding: 12px;
 }
 
 .wordmarkGroup {
