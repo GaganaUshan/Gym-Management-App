@@ -19,51 +19,50 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
   const { configured } = useAuth();
 
   return (
-    <div className={styles.page}>
-      <PolygonBackdrop variant="auth" />
-
-      <div className={styles.topBar}>
-        <Link href="/" className={styles.backLink}>
-          <ArrowLeft size={15} />
-          <span>Back to BODYFLOW</span>
-        </Link>
-        <CentraqubeBadge variant="inline" />
-      </div>
-
-      <main className={styles.center}>
-        <div className={`${styles.card} anim-fade-up`}>
-          <div className={styles.brandRow}>
+    <div className={styles.viewport}>
+      <div className={styles.frame}>
+        <header className={styles.chromeBar}>
+          <div className={styles.brandTab}>
             <Link href="/">
-              <BodyflowMark size="md" />
+              <BodyflowMark size="sm" />
             </Link>
           </div>
-
-          <div className={styles.header}>
-            <h1 className={styles.title}>{title}</h1>
-            <p className={styles.subtitle}>{subtitle}</p>
+          <div className={styles.chromeRight}>
+            <Link href="/" className={styles.backPill}>
+              <ArrowLeft size={14} />
+              <span>Overview</span>
+            </Link>
           </div>
+        </header>
 
-          {!configured && (
-            <div className={styles.configNotice} role="status">
-              <AlertCircle size={16} />
-              <div>
-                <strong>Firebase connection pending.</strong> Add your{' '}
-                <code>NEXT_PUBLIC_FIREBASE_*</code> keys in <code>.env.local</code> to enable
-                live sign-in and Google authentication.
+        <main className={styles.canvas}>
+          <PolygonBackdrop variant="auth" />
+
+          <div className={styles.center}>
+            <div className={`${styles.card} anim-scale-in`}>
+              <div className={styles.header}>
+                <CentraqubeBadge variant="inline" />
+                <h1 className={styles.title}>{title}</h1>
+                <p className={styles.subtitle}>{subtitle}</p>
               </div>
+
+              {!configured && (
+                <div className={styles.configNotice} role="status">
+                  <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <div>
+                    <strong>Firebase connection pending.</strong> Add your{' '}
+                    <code>NEXT_PUBLIC_FIREBASE_*</code> keys in <code>.env.local</code>.
+                  </div>
+                </div>
+              )}
+
+              {children}
+
+              {footer && <div className={styles.footer}>{footer}</div>}
             </div>
-          )}
-
-          {children}
-
-          {footer && <div className={styles.footer}>{footer}</div>}
-        </div>
-
-        <p className={styles.disclaimer}>
-          BODYFLOW is a personal wellness management system and does not provide medical diagnosis
-          or treatment.
-        </p>
-      </main>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
