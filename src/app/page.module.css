@@ -16,17 +16,18 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.7rem 1.1rem 0;
+  padding: 0.65rem 1.1rem 0;
   background: var(--bg-chrome);
   position: sticky;
   top: 0;
   z-index: 40;
+  flex-shrink: 0;
 }
 
 .brandTab {
   background: var(--bg-canvas);
-  padding: 0.75rem 1.45rem 0.75rem 1.15rem;
-  border-radius: 20px 20px 0 0;
+  padding: 0.65rem 1.4rem 0.65rem 1.1rem;
+  border-radius: 18px 18px 0 0;
   position: relative;
   flex-shrink: 0;
 }
@@ -45,15 +46,15 @@
   display: none;
   align-items: center;
   gap: 0.45rem;
-  padding-bottom: 0.65rem;
+  padding-bottom: 0.55rem;
 }
 
 .navPill {
-  padding: 0.48rem 1rem;
+  padding: 0.44rem 0.95rem;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.78);
   color: var(--text-primary);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   transition: background-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out-expo);
 }
@@ -67,15 +68,15 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding-bottom: 0.65rem;
+  padding-bottom: 0.55rem;
 }
 
 .signInPill {
-  padding: 0.48rem 1rem;
+  padding: 0.44rem 0.95rem;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   transition: background-color var(--duration-fast) ease;
 }
@@ -88,30 +89,42 @@
 .canvas {
   flex: 1;
   background: var(--bg-canvas);
-  border-radius: 0 24px 0 0;
+  border-radius: 0 22px 0 0;
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .inner {
   position: relative;
   z-index: 2;
+  width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 3.5rem 1.25rem 3rem;
+  padding: 2.25rem 1.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
 }
 
-/* Airy Centered / Editorial Hero */
+/* Top Split: Hero + Compact Principles Telemetry */
+.topBand {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+  align-items: end;
+}
+
 .hero {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.35rem;
-  max-width: 720px;
+  gap: 0.9rem;
 }
 
 .heroTitle {
-  font-size: clamp(2.25rem, 5.2vw, 3.8rem);
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
   font-weight: 700;
   line-height: 1.06;
   letter-spacing: -0.035em;
@@ -123,22 +136,59 @@
 }
 
 .heroSub {
-  font-size: 1rem;
+  font-size: 0.94rem;
   color: var(--text-secondary);
-  max-width: 520px;
-  line-height: 1.65;
+  max-width: 480px;
+  line-height: 1.55;
 }
 
 .heroActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 0.35rem;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
 }
 
-/* Futuristic Node-Flow Timeline Rail (Reference Signature) */
+/* Compact Inline Principles (Replaces scrolling bottom section) */
+.pillarsInline {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+  padding-left: 0;
+}
+
+.pillarItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 1rem;
+  background: rgba(247, 248, 244, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: var(--radius-md);
+}
+
+.pillarNum {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.pillarTitle {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pillarDesc {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Futuristic Node-Flow Timeline Rail */
 .flowSection {
-  margin-top: 4rem;
   position: relative;
 }
 
@@ -146,7 +196,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .railLine {
@@ -156,19 +206,19 @@
 .flowColumn {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.6rem;
   position: relative;
 }
 
 .nodeRow {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
 .nodeHex {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   clip-path: var(--polygon-hex);
   background: var(--volt);
   color: var(--volt-ink);
@@ -176,10 +226,9 @@
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 800;
   flex-shrink: 0;
-  box-shadow: var(--shadow-xs);
 }
 
 .nodeHexDark {
@@ -193,7 +242,7 @@
 }
 
 .nodeLabel {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--text-muted);
@@ -202,7 +251,7 @@
 
 .nodeTitle {
   font-family: var(--font-display);
-  font-size: 0.96rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -213,12 +262,12 @@
 
 .flowCard {
   background: var(--bg-card);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.88);
   border-radius: var(--radius-lg);
-  padding: 1.25rem;
+  padding: 1rem 1.15rem;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.6rem;
   transition:
     transform var(--duration-base) var(--ease-out-expo),
     background-color var(--duration-base) ease,
@@ -226,7 +275,7 @@
 }
 
 .flowCard:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   background: var(--bg-card-pure);
   box-shadow: var(--shadow-sm);
 }
@@ -239,11 +288,11 @@
 }
 
 .pillTag {
-  padding: 0.25rem 0.65rem;
+  padding: 0.22rem 0.6rem;
   border-radius: var(--radius-pill);
   background: var(--bg-chrome-deep);
   color: #ffffff;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
 }
 
@@ -253,80 +302,38 @@
 }
 
 .cardDesc {
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
-  line-height: 1.55;
+  line-height: 1.48;
 }
 
 .waveWrap {
-  height: 40px;
+  height: 34px;
   width: 100%;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--bg-surface);
   overflow: hidden;
   display: flex;
   align-items: center;
-  padding: 0 0.5rem;
+  padding: 0 0.45rem;
 }
 
-/* Minimalist Principles Strip (Less Crowded) */
-.pillars {
-  margin-top: 4.5rem;
-  padding-top: 2.5rem;
-  border-top: 1px solid var(--line-subtle);
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2rem;
-}
-
-.pillarItem {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.pillarNum {
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--text-muted);
-}
-
-.pillarTitle {
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.pillarDesc {
-  font-size: 0.86rem;
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-/* Quiet Brand Footer */
+/* Single-Line Compact Footer Strip */
 .footer {
-  margin-top: 4.5rem;
-  padding-top: 1.75rem;
+  padding-top: 0.9rem;
   border-top: 1px solid var(--line-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.footerRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .footerLinks {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
-  font-size: 0.82rem;
+  gap: 1.15rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
 }
 
@@ -335,24 +342,28 @@
 }
 
 .footerNote {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
 }
 
-@media (min-width: 900px) {
+/* Desktop Viewport-Fitted Single-Screen HUD (No Page Scroll) */
+@media (min-width: 960px) {
   .viewport {
-    padding: 0.85rem;
+    height: 100dvh;
+    overflow: hidden;
+    padding: 0.75rem;
   }
 
   .frame {
-    min-height: calc(100vh - 1.7rem);
-    border-radius: 28px;
+    height: 100%;
+    min-height: 0;
+    border-radius: 26px;
     overflow: hidden;
     box-shadow: var(--shadow-md);
   }
 
   .chromeBar {
-    padding: 0.75rem 1.75rem 0;
+    padding: 0.65rem 1.5rem 0;
   }
 
   .navPills {
@@ -360,24 +371,36 @@
   }
 
   .canvas {
-    border-radius: 0 24px 24px 24px;
+    flex: 1;
+    min-height: 0;
+    border-radius: 0 22px 22px 22px;
   }
 
   .inner {
-    padding: 4.5rem 2.5rem 3rem;
+    flex: 1;
+    height: 100%;
+    justify-content: space-between;
+    padding: 1.75rem 2.25rem 1.2rem;
+    gap: 1.25rem;
+  }
+
+  .topBand {
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 2rem;
+    align-items: center;
   }
 
   .railTrack {
     grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
+    gap: 1.25rem;
   }
 
   .railLine {
     display: block;
     position: absolute;
-    top: 19px;
-    left: 20px;
-    right: 20px;
+    top: 17px;
+    left: 18px;
+    right: 18px;
     height: 1px;
     background: linear-gradient(90deg, var(--volt) 0%, var(--line-strong) 55%, var(--line-subtle) 100%);
     z-index: 0;
@@ -391,13 +414,8 @@
   .connector {
     display: block;
     width: 1px;
-    height: 22px;
-    margin-left: 19px;
+    height: 16px;
+    margin-left: 17px;
     background: var(--line-rail);
-  }
-
-  .pillars {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2.5rem;
   }
 }

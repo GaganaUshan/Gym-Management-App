@@ -6,14 +6,13 @@ import {
   ArrowRight,
   ClipboardList,
   Target,
-  TrendingUp,
   Utensils,
   Activity,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getJourneyStages } from '@/services/userService';
 import type { BodyJourneyStage } from '@/lib/types/database';
-import { Button, Card, EmptyState, ProgressBar, Skeleton, StatusBadge } from '@/components/ui';
+import { Button, Card, ProgressBar, Skeleton, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
 
 export default function HomeDashboardPage() {
@@ -180,28 +179,31 @@ export default function HomeDashboardPage() {
 
       {/* Airy Lower Row: Upcoming Modules + Progress Snapshot */}
       <section className={styles.grid2}>
-        <Card padding="lg">
-          <span className={styles.dateLabel}>Progress Snapshot</span>
-          <EmptyState
-            icon={<TrendingUp size={20} />}
-            title="No measurements yet"
-            description="Your weight, body measurements, and consistency trends will populate here once you begin tracking."
-            action={
-              <Link href="/progress">
-                <Button variant="secondary" size="sm">
-                  Open Progress
-                </Button>
-              </Link>
-            }
-          />
+        <Card padding="md">
+          <div className={styles.rowBetween} style={{ marginBottom: '0.45rem' }}>
+            <div>
+              <span className={styles.dateLabel}>Progress Snapshot</span>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                Measurements &amp; Trends
+              </h2>
+            </div>
+            <Link href="/progress">
+              <Button variant="secondary" size="sm">
+                Open Progress
+              </Button>
+            </Link>
+          </div>
+          <p className={styles.muted}>
+            No measurements recorded yet. Your weight, body measurements, and consistency trends
+            will appear here once you begin tracking.
+          </p>
         </Card>
 
-        <Card padding="lg">
+        <Card padding="md">
           <span className={styles.dateLabel}>Upcoming Modules</span>
           <h2 className={styles.sectionTitle}>Daily Ecosystem</h2>
-          <p className={styles.muted} style={{ marginBottom: '1rem' }}>
-            Modular spaces prepared for future nutrition and movement tracking — no placeholder
-            data.
+          <p className={styles.muted} style={{ marginBottom: '0.8rem' }}>
+            Modular spaces ready for future nutrition and movement tracking.
           </p>
           <div className={styles.pillRow}>
             <Link href="/nutrition" className={styles.modulePill}>

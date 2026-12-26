@@ -17,12 +17,9 @@ export default function LandingPage() {
           </div>
 
           <nav className={styles.navPills} aria-label="Landing navigation">
-            <a href="#flow" className={styles.navPill}>
-              System Flow
-            </a>
-            <a href="#principles" className={styles.navPill}>
+            <Link href="/about" className={styles.navPill}>
               Philosophy
-            </a>
+            </Link>
             <Link href="/about" className={styles.navPill}>
               About
             </Link>
@@ -41,43 +38,69 @@ export default function LandingPage() {
           </div>
         </header>
 
-        {/* Sculpted Warm Stone Canvas */}
+        {/* Viewport-Fitted Warm Stone Canvas */}
         <main className={styles.canvas}>
           <PolygonBackdrop variant="hero" />
 
           <div className={styles.inner}>
-            {/* Minimalist Hero */}
-            <section className={`${styles.hero} anim-fade-up`}>
-              <CentraqubeBadge variant="pill" />
+            {/* Top Band: Hero + Compact Principles */}
+            <section className={`${styles.topBand} anim-fade-up`}>
+              <div className={styles.hero}>
+                <CentraqubeBadge variant="pill" />
 
-              <h1 className={styles.heroTitle}>
-                Understand Your Body.
-                <br />
-                <span className={styles.heroMuted}>Build Your Balance.</span>
-              </h1>
+                <h1 className={styles.heroTitle}>
+                  Understand Your Body.
+                  <br />
+                  <span className={styles.heroMuted}>Build Your Balance.</span>
+                </h1>
 
-              <p className={styles.heroSub}>
-                A calm, structured personal body and wellness system. Define realistic goals, follow
-                your interactive journey, and move at a pace built for real life.
-              </p>
+                <p className={styles.heroSub}>
+                  A calm, structured personal body and wellness system. Define realistic goals and
+                  follow your interactive journey at a pace built for real life.
+                </p>
 
-              <div className={styles.heroActions}>
-                <Link href="/register">
-                  <Button variant="primary" size="lg">
-                    <span>Get Started</span>
-                    <ArrowRight size={16} />
-                  </Button>
-                </Link>
-                <a href="#flow">
-                  <Button variant="secondary" size="lg">
-                    Discover BODYFLOW
-                  </Button>
-                </a>
+                <div className={styles.heroActions}>
+                  <Link href="/register">
+                    <Button variant="primary" size="md">
+                      <span>Get Started</span>
+                      <ArrowRight size={15} />
+                    </Button>
+                  </Link>
+                  <Link href="/about">
+                    <Button variant="secondary" size="md">
+                      Discover BODYFLOW
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+
+              <div className={styles.pillarsInline}>
+                <div className={styles.pillarItem}>
+                  <span className={styles.pillarNum}>01 / MINIMAL</span>
+                  <span className={styles.pillarTitle}>Calm by architecture</span>
+                  <span className={styles.pillarDesc}>
+                    Zero visual clutter or fabricated metrics — only your real next step.
+                  </span>
+                </div>
+                <div className={styles.pillarItem}>
+                  <span className={styles.pillarNum}>02 / PERSONAL</span>
+                  <span className={styles.pillarTitle}>Built for your rhythm</span>
+                  <span className={styles.pillarDesc}>
+                    Ready for real schedules and Sri Lankan &amp; global food culture.
+                  </span>
+                </div>
+                <div className={styles.pillarItem}>
+                  <span className={styles.pillarNum}>03 / PRIVATE</span>
+                  <span className={styles.pillarTitle}>Isolated &amp; portable</span>
+                  <span className={styles.pillarDesc}>
+                    User-scoped Firestore security with offline PWA support &amp; JSON export.
+                  </span>
+                </div>
               </div>
             </section>
 
-            {/* Futuristic Connected Node-Flow Preview (No cluttered cards or 2D body graphic) */}
-            <section id="flow" className={`${styles.flowSection} anim-fade-up anim-delay-2`}>
+            {/* Middle Band: Futuristic Connected Node-Flow Rail */}
+            <section className={`${styles.flowSection} anim-fade-up anim-delay-2`}>
               <div className={styles.railTrack}>
                 <div className={styles.railLine} aria-hidden="true" />
 
@@ -97,18 +120,17 @@ export default function LandingPage() {
                       <span className={`${styles.pillTag} ${styles.pillTagSoft}`}>Save &amp; Resume</span>
                     </div>
                     <p className={styles.cardDesc}>
-                      Capture your body metrics, daily rhythm, food culture, and safety preferences
-                      at your own pace.
+                      Capture body metrics, lifestyle rhythm, eating habits, and safety preferences.
                     </p>
                     <div className={styles.waveWrap} aria-hidden="true">
-                      <svg viewBox="0 0 220 32" width="100%" height="28" fill="none">
+                      <svg viewBox="0 0 220 28" width="100%" height="24" fill="none">
                         <path
-                          d="M0 22 Q 35 8, 70 18 T 140 14 T 220 10"
+                          d="M0 20 Q 35 6, 70 16 T 140 12 T 220 8"
                           stroke="#1A1C1B"
-                          strokeWidth="1.6"
+                          strokeWidth="1.5"
                         />
                         <path
-                          d="M0 22 Q 35 8, 70 18 T 140 14 T 220 10 L 220 32 L 0 32 Z"
+                          d="M0 20 Q 35 6, 70 16 T 140 12 T 220 8 L 220 28 L 0 28 Z"
                           fill="#E8FF47"
                           fillOpacity="0.35"
                         />
@@ -133,17 +155,16 @@ export default function LandingPage() {
                       <span className={`${styles.pillTag} ${styles.pillTagSoft}`}>Multi-Metric</span>
                     </div>
                     <p className={styles.cardDesc}>
-                      Configure sustainable targets across weight, composition, and consistency —
-                      never scale-only.
+                      Configure sustainable weight, body composition, and consistency targets.
                     </p>
                     <div className={styles.waveWrap} aria-hidden="true">
-                      <svg viewBox="0 0 220 32" width="100%" height="28" fill="none">
+                      <svg viewBox="0 0 220 28" width="100%" height="24" fill="none">
                         <polyline
-                          points="0,24 38,20 74,22 110,14 148,16 184,9 220,12"
+                          points="0,22 38,18 74,20 110,12 148,14 184,7 220,10"
                           stroke="#1A1C1B"
-                          strokeWidth="1.6"
+                          strokeWidth="1.5"
                         />
-                        <circle cx="184" cy="9" r="3.5" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
+                        <circle cx="184" cy="7" r="3.2" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
                       </svg>
                     </div>
                   </div>
@@ -153,7 +174,7 @@ export default function LandingPage() {
                 <div className={styles.flowColumn}>
                   <div className={styles.nodeRow}>
                     <span className={`${styles.nodeHex} ${styles.nodeHexDark}`}>
-                      <Plus size={15} />
+                      <Plus size={14} />
                     </span>
                     <div className={styles.nodeMeta}>
                       <span className={styles.nodeLabel}>Progression</span>
@@ -167,16 +188,15 @@ export default function LandingPage() {
                       <span className={`${styles.pillTag} ${styles.pillTagSoft}`}>Adaptive</span>
                     </div>
                     <p className={styles.cardDesc}>
-                      A persistent timeline from baseline to continuous improvement. Missing a day
-                      never resets your progress.
+                      Persistent timeline from baseline to continuous improvement without streak resets.
                     </p>
                     <div className={styles.waveWrap} aria-hidden="true">
-                      <svg viewBox="0 0 220 32" width="100%" height="28" fill="none">
-                        <line x1="8" y1="16" x2="212" y2="16" stroke="#C4C7BE" strokeWidth="1.5" />
-                        <circle cx="28" cy="16" r="5" fill="#1A1C1B" />
-                        <circle cx="84" cy="16" r="5" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
-                        <circle cx="140" cy="16" r="4" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
-                        <circle cx="194" cy="16" r="4" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
+                      <svg viewBox="0 0 220 28" width="100%" height="24" fill="none">
+                        <line x1="8" y1="14" x2="212" y2="14" stroke="#C4C7BE" strokeWidth="1.4" />
+                        <circle cx="28" cy="14" r="4.5" fill="#1A1C1B" />
+                        <circle cx="84" cy="14" r="4.5" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
+                        <circle cx="140" cy="14" r="3.5" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
+                        <circle cx="194" cy="14" r="3.5" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
                       </svg>
                     </div>
                   </div>
@@ -184,50 +204,17 @@ export default function LandingPage() {
               </div>
             </section>
 
-            {/* Quiet 3-Pillar Philosophy */}
-            <section id="principles" className={styles.pillars}>
-              <div className={styles.pillarItem}>
-                <span className={styles.pillarNum}>01 / MINIMAL</span>
-                <h2 className={styles.pillarTitle}>Calm by architecture</h2>
-                <p className={styles.pillarDesc}>
-                  Zero visual noise, zero fabricated metrics. Every surface exists to clarify your
-                  next step.
-                </p>
-              </div>
-
-              <div className={styles.pillarItem}>
-                <span className={styles.pillarNum}>02 / PERSONAL</span>
-                <h2 className={styles.pillarTitle}>Built for your rhythm</h2>
-                <p className={styles.pillarDesc}>
-                  Architected for real schedules and Sri Lankan &amp; global food culture — never
-                  generic imported templates.
-                </p>
-              </div>
-
-              <div className={styles.pillarItem}>
-                <span className={styles.pillarNum}>03 / PRIVATE</span>
-                <h2 className={styles.pillarTitle}>Isolated &amp; portable</h2>
-                <p className={styles.pillarDesc}>
-                  Protected by user-scoped Firestore rules with one-click JSON export and offline
-                  PWA support.
-                </p>
-              </div>
-            </section>
-
-            {/* Quiet Footer */}
+            {/* Bottom Band: Compact Single-Line Footer */}
             <footer className={styles.footer}>
-              <div className={styles.footerRow}>
-                <CentraqubeBadge variant="inline" />
-                <div className={styles.footerLinks}>
-                  <Link href="/about">About</Link>
-                  <Link href="/login">Sign In</Link>
-                  <Link href="/register">Create Account</Link>
-                </div>
+              <CentraqubeBadge variant="footer" />
+              <span className={styles.footerNote}>
+                Personal wellness platform · Not for medical diagnosis or treatment.
+              </span>
+              <div className={styles.footerLinks}>
+                <Link href="/about">About</Link>
+                <Link href="/login">Sign In</Link>
+                <Link href="/register">Create Account</Link>
               </div>
-              <p className={styles.footerNote}>
-                BODYFLOW is a personal wellness management system developed by CENTRAQUBE and does
-                not provide medical diagnosis or treatment.
-              </p>
             </footer>
           </div>
         </main>
