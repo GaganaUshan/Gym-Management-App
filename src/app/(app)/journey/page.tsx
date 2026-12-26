@@ -77,16 +77,14 @@ export default function JourneyPage() {
                     clipPath: 'var(--polygon-hex)',
                     background:
                       stage.status === 'completed'
-                        ? 'var(--accent-sage)'
+                        ? 'var(--bg-chrome-deep)'
                         : stage.status === 'in_progress'
-                          ? '#FFFFFF'
-                          : 'var(--bg-subtle)',
+                          ? 'var(--volt)'
+                          : 'var(--bg-pill-muted)',
                     color:
                       stage.status === 'completed'
-                        ? '#FFFFFF'
-                        : stage.status === 'in_progress'
-                          ? '#6b5ea6'
-                          : 'var(--text-secondary)',
+                        ? 'var(--volt)'
+                        : 'var(--text-primary)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',

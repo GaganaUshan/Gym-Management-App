@@ -1,62 +1,66 @@
 :root {
-  /* Light Pastel Minimalist Surfaces */
-  --bg-canvas: #f8f7f4;
-  --bg-subtle: #f1efe9;
-  --bg-card: #ffffff;
-  --bg-card-hover: #fdfcfa;
-  --bg-elevated: #ffffff;
+  /* Futuristic Warm Stone + Graphite + Electric Pastel Volt Palette */
+  --bg-chrome: #3e403e;
+  --bg-chrome-deep: #252726;
+  --bg-canvas: #e5e6e0;
+  --bg-surface: #eff0eb;
+  --bg-card: #f7f8f4;
+  --bg-card-pure: #ffffff;
+  --bg-pill-muted: #dadcd5;
 
-  /* Typography Ink */
-  --text-primary: #1b1f24;
-  --text-secondary: #5a6270;
-  --text-muted: #8a92a0;
+  /* Ink */
+  --text-primary: #1a1c1b;
+  --text-secondary: #5d605d;
+  --text-muted: #8a8d89;
   --text-inverse: #ffffff;
 
-  /* Hairline Borders */
-  --border-subtle: #e7e4dc;
-  --border-strong: #d5d0c5;
-  --border-focus: #7ea892;
+  /* Architectural Hairlines */
+  --line-subtle: #d3d5cd;
+  --line-strong: #b8bbb1;
+  --line-rail: #c4c7be;
+  --line-dark: #2c2e2d;
+  --border-subtle: #d3d5cd;
+  --border-strong: #b8bbb1;
+  --bg-subtle: #eff0eb;
+  --accent-sage-deep: #1a1c1b;
+  --accent-sage-border: #d3d5cd;
+  --accent-peach-border: #e4cbbd;
 
-  /* Pastel Accent Palette */
-  --accent-sage: #6f9e86;
-  --accent-sage-deep: #4e7d65;
-  --accent-sage-soft: #eaf3ee;
-  --accent-sage-border: #cde2d6;
+  /* Signature Pastel Volt-Lime & Soft Accents */
+  --volt: #e8ff47;
+  --volt-soft: #f2ff8c;
+  --volt-ink: #1a1c1b;
 
-  --accent-lavender: #9b8ec7;
-  --accent-lavender-soft: #f2effa;
-  --accent-lavender-border: #ddd6f2;
+  --accent-sage: #8bb59e;
+  --accent-sage-soft: #e3efe7;
+  --accent-lavender: #b4abd9;
+  --accent-lavender-soft: #ece9f7;
+  --accent-peach: #e4b5a0;
+  --accent-peach-soft: #f7eae3;
+  --accent-mist: #9ec0d6;
+  --accent-mist-soft: #e6f0f7;
 
-  --accent-peach: #d99f86;
-  --accent-peach-soft: #fcf2ec;
-  --accent-peach-border: #f0d7cb;
+  /* Semantic */
+  --state-success: #3e7a5b;
+  --state-success-bg: #e1f0e7;
+  --state-warning: #9e6f2d;
+  --state-warning-bg: #f6ecd9;
+  --state-danger: #b85050;
+  --state-danger-bg: #f6e4e4;
 
-  --accent-mist: #82aac4;
-  --accent-mist-soft: #edf4f9;
-  --accent-mist-border: #cfe0ed;
+  /* Subtle Futuristic Elevation */
+  --shadow-xs: 0 1px 2px rgba(26, 28, 27, 0.04);
+  --shadow-sm: 0 8px 24px rgba(26, 28, 27, 0.06);
+  --shadow-md: 0 16px 40px rgba(26, 28, 27, 0.08);
+  --shadow-dock: 0 12px 32px rgba(26, 28, 27, 0.14);
 
-  /* Semantic States (Soft Pastel) */
-  --state-success: #4f8a6b;
-  --state-success-bg: #eaf5ef;
-  --state-warning: #b3803c;
-  --state-warning-bg: #fbf4e8;
-  --state-danger: #c05b5b;
-  --state-danger-bg: #fcedec;
-
-  /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(27, 31, 36, 0.04);
-  --shadow-sm: 0 4px 16px rgba(27, 31, 36, 0.05);
-  --shadow-md: 0 12px 32px rgba(27, 31, 36, 0.07);
-  --shadow-lg: 0 24px 56px rgba(27, 31, 36, 0.09);
-
-  /* Radii & Polygon Geometry */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
+  /* Radii & Polygonic Geometry */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
-  --polygon-chamfer-sm: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-  --polygon-chamfer-md: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  --polygon-chamfer: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
   --polygon-hex: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
 
   /* Typography */
@@ -66,12 +70,10 @@
   /* Motion */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --duration-fast: 150ms;
-  --duration-base: 260ms;
-  --duration-slow: 480ms;
+  --duration-fast: 160ms;
+  --duration-base: 280ms;
+  --duration-slow: 520ms;
 
   /* Layout */
-  --nav-mobile-height: 70px;
-  --sidebar-width: 256px;
   --container-max: 1120px;
 }

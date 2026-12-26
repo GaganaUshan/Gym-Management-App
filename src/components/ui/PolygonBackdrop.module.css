@@ -13,23 +13,23 @@
 }
 
 .hero {
-  opacity: 1;
+  opacity: 0.9;
 }
 
 .subtle {
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
 .auth {
-  opacity: 0.85;
+  opacity: 0.75;
 }
 
 .driftSlow {
   transform-origin: center;
-  animation: polygonDrift 14s ease-in-out infinite;
+  animation: polygonDrift 18s ease-in-out infinite;
 }
 
 .driftReverse {
   transform-origin: center;
-  animation: polygonDriftReverse 16s ease-in-out infinite;
+  animation: polygonDriftReverse 22s ease-in-out infinite;
 }

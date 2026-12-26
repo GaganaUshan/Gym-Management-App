@@ -48,9 +48,9 @@
 
 .card {
   width: 100%;
-  max-width: 430px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  max-width: 420px;
+  background: var(--bg-card-pure);
+  border: 1px solid var(--line-subtle);
   border-radius: var(--radius-xl);
   padding: 2rem;
   box-shadow: var(--shadow-md);

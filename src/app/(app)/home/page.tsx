@@ -5,205 +5,218 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ClipboardList,
-  GitBranch,
   Target,
   TrendingUp,
   Utensils,
   Activity,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { getJourneyStages, getUserPreferences } from '@/services/userService';
-import type { BodyJourneyStage, BodyModelVariant } from '@/lib/types/database';
-import { BodyModel } from '@/components/body/BodyModel';
+import { getJourneyStages } from '@/services/userService';
+import type { BodyJourneyStage } from '@/lib/types/database';
 import { Button, Card, EmptyState, ProgressBar, Skeleton, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
 
 export default function HomeDashboardPage() {
   const { firebaseUser, profile } = useAuth();
   const [stages, setStages] = useState<BodyJourneyStage[]>([]);
-  const [modelVariant, setModelVariant] = useState<BodyModelVariant>('female');
+  const [selectedStage, setSelectedStage] = useState<number>(1);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!firebaseUser) return;
-    Promise.all([
-      getJourneyStages(firebaseUser.uid),
-      getUserPreferences(firebaseUser.uid),
-    ])
-      .then(([loadedStages, prefs]) => {
-        setStages(loadedStages);
-        if (prefs?.bodyModelVariant) setModelVariant(prefs.bodyModelVariant);
+    getJourneyStages(firebaseUser.uid)
+      .then((loaded) => {
+        setStages(loaded);
+        const current = loaded.find((s) => s.status === 'in_progress') || loaded[0];
+        if (current) setSelectedStage(current.stageNumber);
       })
       .finally(() => setLoading(false));
   }, [firebaseUser]);
 
   const now = new Date();
-  const hour = now.getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const formattedDate = now.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
+    weekday: 'short',
+    month: 'short',
     day: 'numeric',
   });
-  const firstName = (profile?.fullName || 'there').split(' ')[0];
-
+  const fullName = profile?.fullName || 'BODYFLOW Member';
   const completedCount = stages.filter((s) => s.status === 'completed').length;
-  const activeStage = stages.find((s) => s.status === 'in_progress') || stages[0];
   const journeyPct = stages.length > 0 ? Math.round((completedCount / stages.length) * 100) : 0;
+  const focusedStage = stages.find((s) => s.stageNumber === selectedStage) || stages[0];
 
   return (
     <div className={`${styles.stack} anim-fade-up`}>
-      {/* Welcome Header */}
-      <div className={styles.pageHeader}>
-        <div>
-          <span className={styles.dateLabel}>{formattedDate}</span>
-          <h1 className={styles.pageTitle}>
-            {greeting}, {firstName}
-          </h1>
-          <p className={styles.pageSub}>
-            A calm overview of your personal body profile and current journey stage.
-          </p>
+      {/* Minimalist Inline Telemetry Bar (Inspired by reference) */}
+      <section className={styles.telemetryBar}>
+        <div className={styles.identityPill}>
+          <span className={styles.identityHex}>{fullName.charAt(0).toUpperCase()}</span>
+          <div>
+            <span className={styles.dateLabel} style={{ marginBottom: 0 }}>
+              {formattedDate}
+            </span>
+            <h1 style={{ fontSize: '1.05rem', fontWeight: 700 }}>{fullName}</h1>
+          </div>
         </div>
 
-        <Link href="/onboarding">
-          <Button variant="sage" size="sm">
-            <ClipboardList size={15} />
-            <span>{profile?.onboardingCompleted ? 'Review Assessment' : 'Start Assessment'}</span>
-          </Button>
-        </Link>
-      </div>
-
-      {/* Main Split: Body Overview + Journey */}
-      <div className={styles.grid2}>
-        <Card padding="lg">
-          <div className={styles.rowBetween} style={{ marginBottom: '1rem' }}>
-            <div>
-              <h2 className={styles.sectionTitle}>Body Overview</h2>
-              <p className={styles.smallMuted}>Personal baseline &amp; visual reference</p>
-            </div>
-            <StatusBadge tone={profile?.onboardingCompleted ? 'completed' : 'upcoming'}>
-              {profile?.onboardingCompleted ? 'Profile Ready' : 'Baseline Pending'}
-            </StatusBadge>
+        <div className={styles.metricsStrip}>
+          <div className={styles.metricItem}>
+            <span className={styles.metricLabel}>Weight</span>
+            <span className={`${styles.metricValue} tabular-nums`}>
+              {profile?.currentWeightKg ?? '—'}
+              {profile?.currentWeightKg && <span className={styles.metricUnit}>kg</span>}
+            </span>
           </div>
-
-          <BodyModel defaultVariant={modelVariant} compact />
-
-          <div className={styles.statRow} style={{ marginTop: '1rem' }}>
-            <div className={styles.statBox}>
-              <span className={styles.statLabel}>Current Weight</span>
-              <span className={`${styles.statValue} tabular-nums`}>
-                {profile?.currentWeightKg ? `${profile.currentWeightKg} kg` : 'Not set'}
-              </span>
-            </div>
-            <div className={styles.statBox}>
-              <span className={styles.statLabel}>Height</span>
-              <span className={`${styles.statValue} tabular-nums`}>
-                {profile?.heightCm ? `${profile.heightCm} cm` : 'Not set'}
-              </span>
-            </div>
+          <div className={styles.metricItem}>
+            <span className={styles.metricLabel}>Height</span>
+            <span className={`${styles.metricValue} tabular-nums`}>
+              {profile?.heightCm ?? '—'}
+              {profile?.heightCm && <span className={styles.metricUnit}>cm</span>}
+            </span>
           </div>
-        </Card>
+          <div className={styles.metricItem}>
+            <span className={styles.metricLabel}>Journey</span>
+            <span className={`${styles.metricValue} tabular-nums`}>
+              0{focusedStage?.stageNumber ?? 1}
+              <span className={styles.metricUnit}>/ 07</span>
+            </span>
+          </div>
+          <div className={styles.metricItem}>
+            <span className={styles.metricLabel}>Status</span>
+            <span className={styles.metricValue} style={{ fontSize: '1rem' }}>
+              {profile?.onboardingCompleted ? 'Active' : 'Setup'}
+            </span>
+          </div>
+        </div>
+      </section>
 
-        <div className={styles.stack}>
-          {/* My Body Journey Summary */}
-          <Card padding="lg" tint="sage">
-            <div className={styles.rowBetween} style={{ marginBottom: '0.75rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <GitBranch size={17} color="var(--accent-sage-deep)" />
-                <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-                  My Body Journey
-                </h2>
-              </div>
-              <StatusBadge tone="in_progress">
-                Stage 0{activeStage?.stageNumber ?? 1}
-              </StatusBadge>
+      {/* Interactive Connected Node-Flow Rail for My Body Journey */}
+      <section className={styles.railWrap}>
+        <div className={styles.rowBetween}>
+          <div>
+            <span className={styles.dateLabel}>My Body Journey</span>
+            <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+              Interactive Stage Flow
+            </h2>
+          </div>
+          <Link href="/journey">
+            <Button variant="secondary" size="sm">
+              <span>Full Timeline</span>
+              <ArrowRight size={14} />
+            </Button>
+          </Link>
+        </div>
+
+        {loading ? (
+          <Skeleton height={140} />
+        ) : (
+          <>
+            <div className={styles.railNodes} role="tablist" aria-label="Journey stages">
+              {stages.map((s) => {
+                const isSelected = s.stageNumber === selectedStage;
+                const isDone = s.status === 'completed';
+                return (
+                  <button
+                    key={s.stageKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setSelectedStage(s.stageNumber)}
+                    className={[
+                      styles.railNodeBtn,
+                      isDone ? styles.railNodeDone : '',
+                      isSelected ? styles.railNodeActive : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    title={s.title}
+                  >
+                    0{s.stageNumber}
+                  </button>
+                );
+              })}
             </div>
 
-            {loading ? (
-              <div className={styles.stack}>
-                <Skeleton height={16} />
-                <Skeleton height={44} />
-              </div>
-            ) : (
-              <>
-                <p className={styles.muted} style={{ marginBottom: '0.9rem' }}>
-                  <strong>{activeStage?.title || 'Initial Assessment'}:</strong>{' '}
-                  {activeStage?.description ||
-                    'Complete your personal assessment to unlock tailored goals.'}
+            {focusedStage && (
+              <Card padding="lg" className="anim-scale-in">
+                <div className={styles.rowBetween} style={{ marginBottom: '0.65rem' }}>
+                  <div>
+                    <span className={styles.dateLabel}>Stage 0{focusedStage.stageNumber}</span>
+                    <h3 style={{ fontSize: '1.15rem', fontWeight: 700 }}>{focusedStage.title}</h3>
+                  </div>
+                  <StatusBadge
+                    tone={focusedStage.phaseAvailable ? focusedStage.status : 'coming_soon'}
+                  >
+                    {focusedStage.phaseAvailable ? focusedStage.status.replace('_', ' ') : 'Roadmap'}
+                  </StatusBadge>
+                </div>
+
+                <p className={styles.muted} style={{ marginBottom: '1.1rem', maxWidth: 620 }}>
+                  {focusedStage.description}
                 </p>
-                <ProgressBar value={journeyPct} label="Overall Journey Progress" />
+
+                <ProgressBar value={journeyPct} label="Overall Journey Completion" />
+
                 <div className={styles.actionsRow}>
-                  <Link href="/journey">
+                  <Link href="/onboarding">
                     <Button variant="primary" size="sm">
-                      <span>Open Journey</span>
-                      <ArrowRight size={14} />
+                      <ClipboardList size={14} />
+                      <span>
+                        {profile?.onboardingCompleted ? 'Review Assessment' : 'Start Assessment'}
+                      </span>
                     </Button>
                   </Link>
                   <Link href="/goals">
                     <Button variant="secondary" size="sm">
                       <Target size={14} />
-                      <span>Goals</span>
+                      <span>Configure Goals</span>
                     </Button>
                   </Link>
                 </div>
-              </>
+              </Card>
             )}
-          </Card>
+          </>
+        )}
+      </section>
 
-          {/* Today's Overview (Honest Future Foundations) */}
-          <Card padding="md">
-            <h2 className={styles.sectionTitle}>Today&apos;s Overview</h2>
-            <p className={styles.smallMuted} style={{ marginBottom: '0.85rem' }}>
-              Future daily modules ready for Phase 2+ integration
-            </p>
-            <div className={styles.stack} style={{ gap: '0.65rem' }}>
-              <Link href="/nutrition" className={styles.statBox}>
-                <div className={styles.rowBetween}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: '0.86rem' }}>
-                    <Utensils size={15} color="var(--accent-sage-deep)" />
-                    Nutrition &amp; Eating Rhythm
-                  </span>
-                  <StatusBadge tone="coming_soon">Coming Soon</StatusBadge>
-                </div>
+      {/* Airy Lower Row: Upcoming Modules + Progress Snapshot */}
+      <section className={styles.grid2}>
+        <Card padding="lg">
+          <span className={styles.dateLabel}>Progress Snapshot</span>
+          <EmptyState
+            icon={<TrendingUp size={20} />}
+            title="No measurements yet"
+            description="Your weight, body measurements, and consistency trends will populate here once you begin tracking."
+            action={
+              <Link href="/progress">
+                <Button variant="secondary" size="sm">
+                  Open Progress
+                </Button>
               </Link>
+            }
+          />
+        </Card>
 
-              <Link href="/activity" className={styles.statBox}>
-                <div className={styles.rowBetween}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: '0.86rem' }}>
-                    <Activity size={15} color="var(--accent-lavender)" />
-                    Exercise &amp; Movement
-                  </span>
-                  <StatusBadge tone="coming_soon">Coming Soon</StatusBadge>
-                </div>
-              </Link>
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      {/* Progress Snapshot (Empty State until measurements are recorded) */}
-      <Card padding="md">
-        <div className={styles.rowBetween} style={{ marginBottom: '0.5rem' }}>
-          <h2 className={styles.sectionTitle}>Progress Snapshot</h2>
-          <Link href="/progress">
-            <Button variant="ghost" size="sm">
-              View Progress
-            </Button>
-          </Link>
-        </div>
-        <EmptyState
-          icon={<TrendingUp size={22} />}
-          title="No measurements recorded yet"
-          description="Your measurements, weight trends, and consistency milestones will appear here once you complete your initial assessment."
-          action={
-            <Link href="/onboarding">
-              <Button variant="secondary" size="sm">
-                Begin Personal Assessment
-              </Button>
+        <Card padding="lg">
+          <span className={styles.dateLabel}>Upcoming Modules</span>
+          <h2 className={styles.sectionTitle}>Daily Ecosystem</h2>
+          <p className={styles.muted} style={{ marginBottom: '1rem' }}>
+            Modular spaces prepared for future nutrition and movement tracking — no placeholder
+            data.
+          </p>
+          <div className={styles.pillRow}>
+            <Link href="/nutrition" className={styles.modulePill}>
+              <Utensils size={14} />
+              <span>Nutrition</span>
+              <StatusBadge tone="coming_soon">Soon</StatusBadge>
             </Link>
-          }
-        />
-      </Card>
+            <Link href="/activity" className={styles.modulePill}>
+              <Activity size={14} />
+              <span>Activity</span>
+              <StatusBadge tone="coming_soon">Soon</StatusBadge>
+            </Link>
+          </div>
+        </Card>
+      </section>
     </div>
   );
 }

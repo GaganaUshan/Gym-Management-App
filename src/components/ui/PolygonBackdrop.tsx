@@ -13,70 +13,56 @@ export function PolygonBackdrop({ variant = 'hero' }: PolygonBackdropProps) {
         fill="none"
         preserveAspectRatio="xMidYMid slice"
       >
-        {/* Soft pastel low-poly architectural facets */}
+        {/* Ultra-minimalist architectural polygon facets & precision circuit hairlines */}
         <g className={styles.driftSlow}>
           <polygon
-            points="980,40 1320,140 1160,390"
-            fill="var(--accent-sage-soft)"
-            fillOpacity="0.85"
-            stroke="var(--accent-sage-border)"
-            strokeWidth="1"
-          />
-          <polygon
-            points="1160,390 1320,140 1440,360"
-            fill="var(--accent-mist-soft)"
-            fillOpacity="0.7"
-            stroke="var(--accent-mist-border)"
-            strokeWidth="1"
-          />
-          <polygon
-            points="860,260 980,40 1160,390"
-            fill="#FFFFFF"
+            points="1060,60 1340,150 1190,370"
+            fill="#F7F8F4"
             fillOpacity="0.65"
-            stroke="var(--border-subtle)"
+            stroke="#CFD2C9"
+            strokeWidth="1"
+          />
+          <polygon
+            points="1190,370 1340,150 1460,340"
+            fill="#E8FF47"
+            fillOpacity="0.16"
+            stroke="#CFD2C9"
             strokeWidth="1"
           />
         </g>
 
         <g className={styles.driftReverse}>
           <polygon
-            points="-40,560 220,440 310,720"
-            fill="var(--accent-lavender-soft)"
-            fillOpacity="0.8"
-            stroke="var(--accent-lavender-border)"
-            strokeWidth="1"
-          />
-          <polygon
-            points="220,440 460,590 310,720"
-            fill="var(--accent-peach-soft)"
-            fillOpacity="0.65"
-            stroke="var(--accent-peach-border)"
-            strokeWidth="1"
-          />
-          <polygon
-            points="-40,560 310,720 80,900"
-            fill="#FFFFFF"
+            points="-40,580 180,470 260,720"
+            fill="#F7F8F4"
             fillOpacity="0.55"
-            stroke="var(--border-subtle)"
+            stroke="#CFD2C9"
+            strokeWidth="1"
+          />
+          <polygon
+            points="180,470 380,610 260,720"
+            fill="#ECE9F7"
+            fillOpacity="0.45"
+            stroke="#CFD2C9"
             strokeWidth="1"
           />
         </g>
 
-        {/* Minimal geometric wirelines */}
-        <polyline
-          points="140,120 260,80 340,175 210,220 140,120"
-          stroke="var(--border-subtle)"
+        {/* Precision horizontal & angled rail lines inspired by futuristic medical/wellness HUDs */}
+        <path
+          d="M 0 210 H 240 L 280 250 H 520"
+          stroke="#C9CCC3"
           strokeWidth="1"
-          fill="var(--accent-peach-soft)"
-          fillOpacity="0.35"
+          fill="none"
         />
-        <polygon
-          points="1180,620 1310,560 1380,690 1250,760"
-          stroke="var(--accent-sage-border)"
+        <circle cx="240" cy="210" r="3" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1" />
+        <path
+          d="M 1440 660 H 1180 L 1140 620 H 920"
+          stroke="#C9CCC3"
           strokeWidth="1"
-          fill="var(--accent-sage-soft)"
-          fillOpacity="0.45"
+          fill="none"
         />
+        <circle cx="1180" cy="660" r="3" fill="#1A1C1B" />
       </svg>
     </div>
   );

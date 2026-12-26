@@ -12,26 +12,28 @@ import {
   GitBranch,
   Target,
   ClipboardList,
-  Info,
   LogOut,
 } from 'lucide-react';
 import { BodyflowMark, CentraqubeBadge } from '@/components/brand/Brand';
 import { useAuth } from '@/context/AuthContext';
 import styles from './AppShell.module.css';
 
-const PRIMARY_NAV = [
+const TOP_PILLS = [
+  { href: '/home', label: 'Overview', icon: Home },
+  { href: '/journey', label: 'Journey', icon: GitBranch },
+  { href: '/onboarding', label: 'Assessment', icon: ClipboardList },
+  { href: '/goals', label: 'Goals', icon: Target },
+  { href: '/progress', label: 'Progress', icon: TrendingUp },
+  { href: '/nutrition', label: 'Nutrition', icon: Utensils },
+  { href: '/activity', label: 'Activity', icon: Activity },
+];
+
+const MOBILE_DOCK = [
   { href: '/home', label: 'Home', icon: Home },
   { href: '/nutrition', label: 'Nutrition', icon: Utensils },
   { href: '/activity', label: 'Activity', icon: Activity },
   { href: '/progress', label: 'Progress', icon: TrendingUp },
   { href: '/profile', label: 'Profile', icon: User },
-];
-
-const SECONDARY_NAV = [
-  { href: '/journey', label: 'My Body Journey', icon: GitBranch },
-  { href: '/goals', label: 'Goals', icon: Target },
-  { href: '/onboarding', label: 'Body Assessment', icon: ClipboardList },
-  { href: '/about', label: 'About BODYFLOW', icon: Info },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -45,108 +47,82 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className={styles.shell}>
-      {/* Desktop Sidebar */}
-      <aside className={styles.sidebar} aria-label="Main navigation">
-        <div className={styles.sidebarTop}>
-          <Link href="/home" className={styles.brandLink}>
-            <BodyflowMark size="sm" showTagline />
-          </Link>
+    <div className={styles.viewport}>
+      <div className={styles.frame}>
+        {/* Futuristic Graphite Top Chrome Bar (Inspired by reference) */}
+        <header className={styles.chromeBar}>
+          <div className={styles.brandTab}>
+            <Link href="/home" className={styles.brandLink}>
+              <BodyflowMark size="sm" />
+            </Link>
+          </div>
 
-          <nav className={styles.navSection}>
-            <span className={styles.navGroupLabel}>Workspace</span>
-            {PRIMARY_NAV.map(({ href, label, icon: Icon }) => {
+          <nav className={styles.topPills} aria-label="Workspace navigation">
+            {TOP_PILLS.map(({ href, label, icon: Icon }) => {
               const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <Link
                   key={href}
                   href={href}
-                  className={`${styles.navLink} ${active ? styles.navActive : ''}`}
+                  className={`${styles.chromePill} ${active ? styles.chromePillActive : ''}`}
                 >
-                  <Icon size={17} strokeWidth={active ? 2.1 : 1.75} />
+                  <Icon size={14} strokeWidth={2} />
                   <span>{label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          <nav className={styles.navSection}>
-            <span className={styles.navGroupLabel}>Personalisation</span>
-            {SECONDARY_NAV.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href || pathname.startsWith(`${href}/`);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`${styles.navLink} ${active ? styles.navActive : ''}`}
-                >
-                  <Icon size={17} strokeWidth={active ? 2.1 : 1.75} />
-                  <span>{label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className={styles.sidebarBottom}>
-          <div className={styles.userMini}>
-            <div className={styles.avatar}>
-              {(profile?.fullName || 'B').charAt(0).toUpperCase()}
-            </div>
-            <div className={styles.userMeta}>
-              <span className={styles.userName}>{profile?.fullName || 'BODYFLOW Member'}</span>
-              <span className={styles.userEmail}>{profile?.email || ''}</span>
-            </div>
+          <div className={styles.chromeRight}>
+            <Link
+              href="/profile"
+              className={`${styles.profileChip} ${pathname === '/profile' ? styles.profileChipActive : ''}`}
+              title="Profile & Settings"
+            >
+              <span className={styles.avatarHex}>
+                {(profile?.fullName || 'B').charAt(0).toUpperCase()}
+              </span>
+              <span className={styles.profileName}>
+                {(profile?.fullName || 'Member').split(' ')[0]}
+              </span>
+            </Link>
             <button
               type="button"
               onClick={handleSignOut}
-              className={styles.signOutIcon}
+              className={styles.chromeIconBtn}
               title="Sign out"
               aria-label="Sign out"
             >
               <LogOut size={15} />
             </button>
           </div>
-          <div className={styles.cqWrap}>
-            <CentraqubeBadge variant="footer" />
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className={styles.mainColumn}>
-        {/* Mobile Top Bar */}
-        <header className={styles.mobileHeader}>
-          <Link href="/home">
-            <BodyflowMark size="sm" />
-          </Link>
-          <div className={styles.mobileActions}>
-            <Link href="/journey" className={styles.mobilePill}>
-              <GitBranch size={14} />
-              <span>Journey</span>
-            </Link>
-          </div>
         </header>
 
-        <main className={styles.content}>
-          <div className={styles.contentInner}>{children}</div>
+        {/* Sculpted Warm Stone Canvas */}
+        <main className={styles.canvas}>
+          <div className={styles.canvasInner}>{children}</div>
+
+          <footer className={styles.canvasFooter}>
+            <Link href="/about" className={styles.footerLink}>
+              About BODYFLOW
+            </Link>
+            <CentraqubeBadge variant="footer" />
+          </footer>
         </main>
       </div>
 
-      {/* Mobile Fixed Bottom Navigation */}
-      <nav className={styles.bottomNav} aria-label="Primary mobile navigation">
-        {PRIMARY_NAV.map(({ href, label, icon: Icon }) => {
+      {/* Floating Bottom Pill Dock (Primary mobile nav + compact quick dock) */}
+      <nav className={styles.floatingDock} aria-label="Primary navigation">
+        {MOBILE_DOCK.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
               key={href}
               href={href}
-              className={`${styles.bottomItem} ${active ? styles.bottomActive : ''}`}
+              className={`${styles.dockItem} ${active ? styles.dockItemActive : ''}`}
             >
-              <span className={styles.bottomIconWrap}>
-                <Icon size={19} strokeWidth={active ? 2.2 : 1.75} />
-              </span>
-              <span className={styles.bottomLabel}>{label}</span>
+              <Icon size={17} strokeWidth={active ? 2.2 : 1.8} />
+              <span>{label}</span>
             </Link>
           );
         })}

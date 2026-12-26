@@ -11,7 +11,7 @@ import {
   updateUserPreferences,
   updateUserProfile,
 } from '@/services/userService';
-import type { BodyModelVariant, UnitSystem } from '@/lib/types/database';
+import type { UnitSystem } from '@/lib/types/database';
 import { Button, Card, ConfirmDialog, Input, Select, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
 
@@ -21,7 +21,6 @@ export default function ProfilePage() {
 
   const [fullName, setFullName] = useState(profile?.fullName || '');
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile?.unitSystem || 'metric');
-  const [bodyModelVariant, setBodyModelVariant] = useState<BodyModelVariant>('female');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
@@ -36,7 +35,6 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!firebaseUser) return;
     getUserPreferences(firebaseUser.uid).then((prefs) => {
-      if (prefs?.bodyModelVariant) setBodyModelVariant(prefs.bodyModelVariant);
       if (prefs?.unitSystem) setUnitSystem(prefs.unitSystem);
     });
   }, [firebaseUser]);
@@ -50,7 +48,7 @@ export default function ProfilePage() {
       await updateProfile(firebaseUser, { displayName: cleanName });
       await Promise.all([
         updateUserProfile(firebaseUser.uid, { fullName: cleanName, unitSystem }),
-        updateUserPreferences(firebaseUser.uid, { unitSystem, bodyModelVariant }),
+        updateUserPreferences(firebaseUser.uid, { unitSystem }),
       ]);
       await refreshProfile();
       setSaved(true);
@@ -83,117 +81,78 @@ export default function ProfilePage() {
         <div>
           <span className={styles.dateLabel}>Account &amp; Preferences</span>
           <h1 className={styles.pageTitle}>Profile</h1>
-          <p className={styles.pageSub}>Manage your personal details, units, and data privacy.</p>
         </div>
         <StatusBadge tone="completed">
           {profile?.authProvider === 'google' ? 'Google Account' : 'Email Account'}
         </StatusBadge>
       </div>
 
-      <Card padding="lg" tint="sage">
-        <div className={styles.rowBetween}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-            <div
-              style={{
-                width: 52,
-                height: 52,
-                background: '#FFFFFF',
-                color: 'var(--accent-sage-deep)',
-                clipPath: 'var(--polygon-hex)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontFamily: 'var(--font-display)',
-                fontWeight: 700,
-                fontSize: '1.2rem',
-              }}
-            >
-              {(profile?.fullName || 'B').charAt(0).toUpperCase()}
+      <div className={styles.grid2}>
+        <Card padding="lg">
+          <h2 className={styles.sectionTitle} style={{ marginBottom: '1rem' }}>
+            Personal Details
+          </h2>
+          <form onSubmit={handleSave} className={styles.formGrid}>
+            <Input
+              label="Full name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              leftIcon={<User size={16} />}
+            />
+
+            <Select
+              label="Measurement Units"
+              value={unitSystem}
+              onChange={(e) => setUnitSystem(e.target.value as UnitSystem)}
+              options={[
+                { value: 'metric', label: 'Metric (kg, cm) — Default' },
+                { value: 'imperial', label: 'Imperial (lb, ft/in)' },
+              ]}
+            />
+
+            <div className={styles.actionsRow}>
+              <Button type="submit" variant={saved ? 'sage' : 'primary'} loading={saving}>
+                {saved ? (
+                  <>
+                    <CheckCircle2 size={15} />
+                    <span>Saved</span>
+                  </>
+                ) : (
+                  <span>Save Changes</span>
+                )}
+              </Button>
             </div>
-            <div>
-              <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>
-                {profile?.fullName || 'BODYFLOW Member'}
-              </h2>
-              <p className={styles.smallMuted}>{profile?.email}</p>
-            </div>
+          </form>
+        </Card>
+
+        <Card padding="lg">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.5rem' }}>
+            <Shield size={16} color="var(--text-primary)" />
+            <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+              Privacy &amp; Ownership
+            </h2>
           </div>
-        </div>
-      </Card>
-
-      <Card padding="lg">
-        <h2 className={styles.sectionTitle} style={{ marginBottom: '1rem' }}>
-          Personal Settings
-        </h2>
-        <form onSubmit={handleSave} className={styles.formGrid}>
-          <Input
-            label="Full name"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            leftIcon={<User size={16} />}
-          />
-
-          <Select
-            label="Measurement Units"
-            value={unitSystem}
-            onChange={(e) => setUnitSystem(e.target.value as UnitSystem)}
-            options={[
-              { value: 'metric', label: 'Metric (kg, cm) — Default' },
-              { value: 'imperial', label: 'Imperial (lb, ft/in)' },
-            ]}
-          />
-
-          <Select
-            label="Body Visualisation Model"
-            value={bodyModelVariant}
-            onChange={(e) => setBodyModelVariant(e.target.value as BodyModelVariant)}
-            options={[
-              { value: 'female', label: 'Female anatomical model' },
-              { value: 'male', label: 'Male anatomical model' },
-            ]}
-          />
-
+          <p className={styles.muted}>
+            Your records are strictly isolated to your Firebase user ID. Export a full JSON snapshot
+            of your data anytime.
+          </p>
           <div className={styles.actionsRow}>
-            <Button type="submit" variant={saved ? 'sage' : 'primary'} loading={saving}>
-              {saved ? (
-                <>
-                  <CheckCircle2 size={15} />
-                  <span>Saved</span>
-                </>
-              ) : (
-                <span>Save Preferences</span>
-              )}
+            <Button type="button" variant="secondary" size="sm" onClick={handleExport}>
+              <Download size={14} />
+              <span>Export JSON</span>
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={() => setConfirmSignOut(true)}
+            >
+              <LogOut size={14} />
+              <span>Sign Out</span>
             </Button>
           </div>
-        </form>
-      </Card>
-
-      <Card padding="lg">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.5rem' }}>
-          <Shield size={16} color="var(--accent-sage-deep)" />
-          <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-            Privacy &amp; Data Ownership
-          </h2>
-        </div>
-        <p className={styles.muted}>
-          Your data is scoped strictly to your Firebase user ID via Firestore Security Rules. You
-          can export a JSON copy of your personal BODYFLOW records anytime.
-        </p>
-        <div className={styles.actionsRow}>
-          <Button type="button" variant="secondary" size="sm" onClick={handleExport}>
-            <Download size={14} />
-            <span>Export My Data (JSON)</span>
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            size="sm"
-            onClick={() => setConfirmSignOut(true)}
-          >
-            <LogOut size={14} />
-            <span>Sign Out</span>
-          </Button>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       <ConfirmDialog
         open={confirmSignOut}

@@ -1,317 +1,237 @@
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Compass,
-  GitBranch,
-  Layers,
-  ShieldCheck,
-  Sparkles,
-  Target,
-} from 'lucide-react';
+import { ArrowRight, Plus } from 'lucide-react';
 import { BodyflowMark, CentraqubeBadge } from '@/components/brand/Brand';
-import { BodyModel } from '@/components/body/BodyModel';
-import { Button, Card, PolygonBackdrop, ProgressBar, StatusBadge } from '@/components/ui';
-import { INITIAL_JOURNEY_STAGES } from '@/lib/types/database';
+import { Button, PolygonBackdrop } from '@/components/ui';
 import styles from './page.module.css';
-
-const CAPABILITIES = [
-  {
-    title: 'Personal Body Assessment',
-    description:
-      'A thoughtful multi-stage assessment capturing body metrics, habits, schedule, and safety considerations.',
-    icon: Compass,
-    bg: 'var(--accent-sage-soft)',
-    color: 'var(--accent-sage-deep)',
-  },
-  {
-    title: 'Realistic Goal Architecture',
-    description:
-      'Configure weight, body composition, or consistency goals without treating the scale as the only signal.',
-    icon: Target,
-    bg: 'var(--accent-lavender-soft)',
-    color: '#6b5ea6',
-  },
-  {
-    title: 'My Body Journey',
-    description:
-      'An interactive 7-stage progression path that preserves your milestones and adapts when life gets busy.',
-    icon: GitBranch,
-    bg: 'var(--accent-peach-soft)',
-    color: '#a96b52',
-  },
-  {
-    title: 'Built to Expand',
-    description:
-      'Architected for future Sri Lankan & global nutrition tracking, adaptive eating schedules, and activity logs.',
-    icon: Layers,
-    bg: 'var(--accent-mist-soft)',
-    color: '#4d7894',
-  },
-];
 
 export default function LandingPage() {
   return (
-    <div className={styles.page}>
-      {/* Navigation */}
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <Link href="/">
-            <BodyflowMark size="md" />
-          </Link>
+    <div className={styles.viewport}>
+      <div className={styles.frame}>
+        {/* Futuristic Graphite Top Chrome */}
+        <header className={styles.chromeBar}>
+          <div className={styles.brandTab}>
+            <Link href="/">
+              <BodyflowMark size="sm" />
+            </Link>
+          </div>
 
-          <nav className={styles.navLinks} aria-label="Landing navigation">
-            <a href="#capabilities">Capabilities</a>
-            <a href="#philosophy">Philosophy</a>
-            <a href="#journey">My Body Journey</a>
-            <Link href="/about">About</Link>
+          <nav className={styles.navPills} aria-label="Landing navigation">
+            <a href="#flow" className={styles.navPill}>
+              System Flow
+            </a>
+            <a href="#principles" className={styles.navPill}>
+              Philosophy
+            </a>
+            <Link href="/about" className={styles.navPill}>
+              About
+            </Link>
           </nav>
 
-          <div className={styles.headerActions}>
-            <Link href="/login">
-              <Button variant="ghost" size="sm">
-                Sign In
-              </Button>
+          <div className={styles.chromeActions}>
+            <Link href="/login" className={styles.signInPill}>
+              Sign In
             </Link>
             <Link href="/register">
-              <Button variant="primary" size="sm">
-                Get Started
+              <Button variant="sage" size="sm">
+                <span>Get Started</span>
+                <ArrowRight size={14} />
               </Button>
             </Link>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Hero */}
-      <section className={styles.hero}>
-        <PolygonBackdrop variant="hero" />
+        {/* Sculpted Warm Stone Canvas */}
+        <main className={styles.canvas}>
+          <PolygonBackdrop variant="hero" />
 
-        <div className={styles.heroInner}>
-          <div className={`${styles.heroCopy} anim-fade-up`}>
-            <CentraqubeBadge variant="pill" />
+          <div className={styles.inner}>
+            {/* Minimalist Hero */}
+            <section className={`${styles.hero} anim-fade-up`}>
+              <CentraqubeBadge variant="pill" />
 
-            <h1 className={styles.heroTitle}>
-              Understand Your Body.
-              <br />
-              <span className={styles.heroAccent}>Build Your Balance.</span>
-            </h1>
+              <h1 className={styles.heroTitle}>
+                Understand Your Body.
+                <br />
+                <span className={styles.heroMuted}>Build Your Balance.</span>
+              </h1>
 
-            <p className={styles.heroSubtitle}>
-              BODYFLOW helps you understand your body, define realistic goals, and develop a calmer,
-              more structured approach to your personal wellness journey.
-            </p>
-
-            <div className={styles.heroCtas}>
-              <Link href="/register">
-                <Button variant="primary" size="lg">
-                  <span>Get Started</span>
-                  <ArrowRight size={16} />
-                </Button>
-              </Link>
-              <a href="#capabilities">
-                <Button variant="secondary" size="lg">
-                  Discover BODYFLOW
-                </Button>
-              </a>
-            </div>
-
-            <div className={styles.heroHighlights}>
-              <span className={styles.heroHighlightItem}>
-                <ShieldCheck size={14} color="var(--accent-sage-deep)" />
-                Private by design
-              </span>
-              <span className={styles.heroHighlightItem}>
-                <Sparkles size={14} color="var(--accent-lavender)" />
-                Mobile-first PWA
-              </span>
-            </div>
-          </div>
-
-          <div className={`${styles.heroVisualCard} anim-fade-up anim-delay-2`}>
-            <BodyModel defaultVariant="female" />
-          </div>
-        </div>
-      </section>
-
-      {/* Capabilities */}
-      <section id="capabilities" className={`${styles.section} ${styles.sectionAlt}`}>
-        <div className={styles.sectionInner}>
-          <div className={styles.sectionHead}>
-            <span className={styles.eyebrow}>Core Capabilities</span>
-            <h2 className={styles.sectionTitle}>Designed around real life, not rigid templates.</h2>
-            <p className={styles.sectionDesc}>
-              Instead of overwhelming dashboards or generic routines, BODYFLOW builds a clear
-              foundation around your measurements, schedule, and preferences.
-            </p>
-          </div>
-
-          <div className={styles.capGrid}>
-            {CAPABILITIES.map(({ title, description, icon: Icon, bg, color }) => (
-              <Card key={title} interactive padding="lg" className={styles.capCard}>
-                <div className={styles.capIcon} style={{ background: bg, color }}>
-                  <Icon size={19} />
-                </div>
-                <h3 className={styles.capTitle}>{title}</h3>
-                <p className={styles.capText}>{description}</p>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Philosophy & Dashboard Preview */}
-      <section id="philosophy" className={styles.section}>
-        <div className={styles.sectionInner}>
-          <div className={styles.splitGrid}>
-            <div className={styles.sectionHead} style={{ marginBottom: 0 }}>
-              <span className={styles.eyebrow}>Personalisation Philosophy</span>
-              <h2 className={styles.sectionTitle}>
-                Clarity over clutter. Consistency over perfection.
-              </h2>
-              <p className={styles.sectionDesc}>
-                Missing a day never erases your progress. BODYFLOW adapts to your wake-up rhythm,
-                cultural food preferences, and realistic commitment level — keeping wellness calm,
-                honest, and sustainable.
+              <p className={styles.heroSub}>
+                A calm, structured personal body and wellness system. Define realistic goals, follow
+                your interactive journey, and move at a pace built for real life.
               </p>
-              <div style={{ marginTop: '0.75rem' }}>
-                <Link href="/about">
-                  <Button variant="secondary" size="md">
-                    Read our philosophy
+
+              <div className={styles.heroActions}>
+                <Link href="/register">
+                  <Button variant="primary" size="lg">
+                    <span>Get Started</span>
+                    <ArrowRight size={16} />
                   </Button>
                 </Link>
+                <a href="#flow">
+                  <Button variant="secondary" size="lg">
+                    Discover BODYFLOW
+                  </Button>
+                </a>
               </div>
-            </div>
+            </section>
 
-            <div className={styles.previewFrame} aria-label="BODYFLOW dashboard preview">
-              <div className={styles.previewTop}>
-                <div>
-                  <span className={styles.eyebrow}>Dashboard Preview</span>
-                  <h3 style={{ fontSize: '1.05rem', marginTop: 2 }}>Personal Overview</h3>
-                </div>
-                <StatusBadge tone="in_progress">Stage 01 Active</StatusBadge>
-              </div>
+            {/* Futuristic Connected Node-Flow Preview (No cluttered cards or 2D body graphic) */}
+            <section id="flow" className={`${styles.flowSection} anim-fade-up anim-delay-2`}>
+              <div className={styles.railTrack}>
+                <div className={styles.railLine} aria-hidden="true" />
 
-              <div className={styles.previewStats}>
-                <div className={styles.previewStat}>
-                  <span className={styles.previewStatLabel}>Assessment</span>
-                  <span className={`${styles.previewStatVal} tabular-nums`}>6 Stages</span>
-                </div>
-                <div className={styles.previewStat}>
-                  <span className={styles.previewStatLabel}>Journey Path</span>
-                  <span className={`${styles.previewStatVal} tabular-nums`}>7 Milestones</span>
-                </div>
-                <div className={styles.previewStat}>
-                  <span className={styles.previewStatLabel}>Units</span>
-                  <span className={styles.previewStatVal}>Metric / Imp</span>
-                </div>
-              </div>
-
-              <Card tint="sage" padding="sm">
-                <ProgressBar value={28} label="My Body Journey Foundation" />
-              </Card>
-
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                No fabricated metrics — your personal workspace populates directly from your own
-                assessment, goals, and measurements.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* My Body Journey */}
-      <section id="journey" className={`${styles.section} ${styles.sectionAlt}`}>
-        <div className={styles.sectionInner}>
-          <div className={styles.sectionHead}>
-            <span className={styles.eyebrow}>Signature Feature</span>
-            <h2 className={styles.sectionTitle}>My Body Journey</h2>
-            <p className={styles.sectionDesc}>
-              A structured 7-stage progression workflow guiding you from initial understanding to
-              continuous improvement — unlocking step by step as you move forward.
-            </p>
-          </div>
-
-          <div className={styles.journeyList}>
-            {INITIAL_JOURNEY_STAGES.map((stage) => (
-              <div key={stage.stageKey} className={styles.journeyItem}>
-                <div
-                  className={styles.stageHex}
-                  style={{
-                    background:
-                      stage.stageNumber <= 2
-                        ? 'var(--accent-sage-soft)'
-                        : 'var(--accent-lavender-soft)',
-                    color: stage.stageNumber <= 2 ? 'var(--accent-sage-deep)' : '#6b5ea6',
-                  }}
-                >
-                  0{stage.stageNumber}
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      marginBottom: '0.25rem',
-                    }}
-                  >
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700 }}>{stage.title}</h3>
-                    <StatusBadge tone={stage.phaseAvailable ? 'in_progress' : 'coming_soon'}>
-                      {stage.phaseAvailable ? 'Core Stage' : 'Roadmap'}
-                    </StatusBadge>
+                {/* Node 01 */}
+                <div className={styles.flowColumn}>
+                  <div className={styles.nodeRow}>
+                    <span className={styles.nodeHex}>01</span>
+                    <div className={styles.nodeMeta}>
+                      <span className={styles.nodeLabel}>Baseline</span>
+                      <span className={styles.nodeTitle}>Initial Assessment</span>
+                    </div>
                   </div>
-                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                    {stage.description}
-                  </p>
+                  <div className={styles.connector} aria-hidden="true" />
+                  <div className={styles.flowCard}>
+                    <div className={styles.cardTop}>
+                      <span className={styles.pillTag}>6 Stages</span>
+                      <span className={`${styles.pillTag} ${styles.pillTagSoft}`}>Save &amp; Resume</span>
+                    </div>
+                    <p className={styles.cardDesc}>
+                      Capture your body metrics, daily rhythm, food culture, and safety preferences
+                      at your own pace.
+                    </p>
+                    <div className={styles.waveWrap} aria-hidden="true">
+                      <svg viewBox="0 0 220 32" width="100%" height="28" fill="none">
+                        <path
+                          d="M0 22 Q 35 8, 70 18 T 140 14 T 220 10"
+                          stroke="#1A1C1B"
+                          strokeWidth="1.6"
+                        />
+                        <path
+                          d="M0 22 Q 35 8, 70 18 T 140 14 T 220 10 L 220 32 L 0 32 Z"
+                          fill="#E8FF47"
+                          fillOpacity="0.35"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Node 02 */}
+                <div className={styles.flowColumn}>
+                  <div className={styles.nodeRow}>
+                    <span className={styles.nodeHex}>02</span>
+                    <div className={styles.nodeMeta}>
+                      <span className={styles.nodeLabel}>Direction</span>
+                      <span className={styles.nodeTitle}>Goal Configuration</span>
+                    </div>
+                  </div>
+                  <div className={styles.connector} aria-hidden="true" />
+                  <div className={styles.flowCard}>
+                    <div className={styles.cardTop}>
+                      <span className={styles.pillTag}>Safe Guardrails</span>
+                      <span className={`${styles.pillTag} ${styles.pillTagSoft}`}>Multi-Metric</span>
+                    </div>
+                    <p className={styles.cardDesc}>
+                      Configure sustainable targets across weight, composition, and consistency —
+                      never scale-only.
+                    </p>
+                    <div className={styles.waveWrap} aria-hidden="true">
+                      <svg viewBox="0 0 220 32" width="100%" height="28" fill="none">
+                        <polyline
+                          points="0,24 38,20 74,22 110,14 148,16 184,9 220,12"
+                          stroke="#1A1C1B"
+                          strokeWidth="1.6"
+                        />
+                        <circle cx="184" cy="9" r="3.5" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Node 03 */}
+                <div className={styles.flowColumn}>
+                  <div className={styles.nodeRow}>
+                    <span className={`${styles.nodeHex} ${styles.nodeHexDark}`}>
+                      <Plus size={15} />
+                    </span>
+                    <div className={styles.nodeMeta}>
+                      <span className={styles.nodeLabel}>Progression</span>
+                      <span className={styles.nodeTitle}>My Body Journey</span>
+                    </div>
+                  </div>
+                  <div className={styles.connector} aria-hidden="true" />
+                  <div className={styles.flowCard}>
+                    <div className={styles.cardTop}>
+                      <span className={styles.pillTag}>7 Milestones</span>
+                      <span className={`${styles.pillTag} ${styles.pillTagSoft}`}>Adaptive</span>
+                    </div>
+                    <p className={styles.cardDesc}>
+                      A persistent timeline from baseline to continuous improvement. Missing a day
+                      never resets your progress.
+                    </p>
+                    <div className={styles.waveWrap} aria-hidden="true">
+                      <svg viewBox="0 0 220 32" width="100%" height="28" fill="none">
+                        <line x1="8" y1="16" x2="212" y2="16" stroke="#C4C7BE" strokeWidth="1.5" />
+                        <circle cx="28" cy="16" r="5" fill="#1A1C1B" />
+                        <circle cx="84" cy="16" r="5" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
+                        <circle cx="140" cy="16" r="4" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
+                        <circle cx="194" cy="16" r="4" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
+                      </svg>
+                    </div>
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+            </section>
 
-      {/* CENTRAQUBE Section */}
-      <section className={styles.section}>
-        <div className={styles.sectionInner}>
-          <div className={styles.cqBand}>
-            <div style={{ maxWidth: 620, display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              <CentraqubeBadge variant="inline" />
-              <div className={styles.cqWordmark}>CENTRAQUBE</div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.65 }}>
-                BODYFLOW is crafted under CENTRAQUBE with a focus on thoughtful architecture,
-                minimalist interfaces, and long-term human utility.
+            {/* Quiet 3-Pillar Philosophy */}
+            <section id="principles" className={styles.pillars}>
+              <div className={styles.pillarItem}>
+                <span className={styles.pillarNum}>01 / MINIMAL</span>
+                <h2 className={styles.pillarTitle}>Calm by architecture</h2>
+                <p className={styles.pillarDesc}>
+                  Zero visual noise, zero fabricated metrics. Every surface exists to clarify your
+                  next step.
+                </p>
+              </div>
+
+              <div className={styles.pillarItem}>
+                <span className={styles.pillarNum}>02 / PERSONAL</span>
+                <h2 className={styles.pillarTitle}>Built for your rhythm</h2>
+                <p className={styles.pillarDesc}>
+                  Architected for real schedules and Sri Lankan &amp; global food culture — never
+                  generic imported templates.
+                </p>
+              </div>
+
+              <div className={styles.pillarItem}>
+                <span className={styles.pillarNum}>03 / PRIVATE</span>
+                <h2 className={styles.pillarTitle}>Isolated &amp; portable</h2>
+                <p className={styles.pillarDesc}>
+                  Protected by user-scoped Firestore rules with one-click JSON export and offline
+                  PWA support.
+                </p>
+              </div>
+            </section>
+
+            {/* Quiet Footer */}
+            <footer className={styles.footer}>
+              <div className={styles.footerRow}>
+                <CentraqubeBadge variant="inline" />
+                <div className={styles.footerLinks}>
+                  <Link href="/about">About</Link>
+                  <Link href="/login">Sign In</Link>
+                  <Link href="/register">Create Account</Link>
+                </div>
+              </div>
+              <p className={styles.footerNote}>
+                BODYFLOW is a personal wellness management system developed by CENTRAQUBE and does
+                not provide medical diagnosis or treatment.
               </p>
-            </div>
-            <Link href="/about">
-              <Button variant="secondary" size="md">
-                About BODYFLOW &amp; CENTRAQUBE
-              </Button>
-            </Link>
+            </footer>
           </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className={styles.footer}>
-        <div className={styles.footerInner}>
-          <div className={styles.footerRow}>
-            <BodyflowMark size="sm" showTagline />
-            <div className={styles.footerLinks}>
-              <Link href="/about">About</Link>
-              <Link href="/login">Sign In</Link>
-              <Link href="/register">Create Account</Link>
-            </div>
-          </div>
-
-          <div className={styles.footerNote}>
-            <span>
-              BODYFLOW is a personal wellness management system and does not provide medical
-              diagnosis or treatment.
-            </span>
-            <CentraqubeBadge variant="footer" />
-          </div>
-        </div>
-      </footer>
+        </main>
+      </div>
     </div>
   );
 }
