@@ -1,5 +1,11 @@
-const CACHE_NAME = 'bodyflow-shell-v2';
-const SHELL_ASSETS = ['/offline/', '/manifest.webmanifest', '/icons/icon-192.svg'];
+const CACHE_NAME = 'bodyflow-shell-v3';
+const SHELL_ASSETS = [
+  '/offline/',
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/apple-touch-icon.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -17,6 +23,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -29,13 +41,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML page navigations, with offline fallback
+  // Network-first for page navigations with clean offline fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(async () => {
         const fallback = await caches.match('/offline/');
         return fallback || Response.error();
       })
+    );
+    return;
+  }
+
+  // Cache-first for static app icons & manifest
+  if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
+    event.respondWith(
+      caches.match(request).then((cached) => cached || fetch(request))
     );
   }
 });
