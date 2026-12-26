@@ -11,28 +11,55 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getJourneyStages } from '@/services/userService';
-import type { BodyJourneyStage } from '@/lib/types/database';
+import {
+  getGoals,
+  getMealLogs,
+  getMeasurements,
+  getWorkoutLogs,
+} from '@/services/bodyflowService';
+import type {
+  BodyJourneyStage,
+  BodyMeasurement,
+  FitnessGoal,
+  MealLog,
+  WorkoutLog,
+} from '@/lib/types/database';
 import { Button, Card, ProgressBar, Skeleton, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
 
 export default function HomeDashboardPage() {
   const { firebaseUser, profile } = useAuth();
   const [stages, setStages] = useState<BodyJourneyStage[]>([]);
+  const [goals, setGoals] = useState<FitnessGoal[]>([]);
+  const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
+  const [meals, setMeals] = useState<MealLog[]>([]);
+  const [workouts, setWorkouts] = useState<WorkoutLog[]>([]);
   const [selectedStage, setSelectedStage] = useState<number>(1);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!firebaseUser) return;
-    getJourneyStages(firebaseUser.uid)
-      .then((loaded) => {
-        setStages(loaded);
-        const current = loaded.find((s) => s.status === 'in_progress') || loaded[0];
+    Promise.all([
+      getJourneyStages(firebaseUser.uid),
+      getGoals(firebaseUser.uid),
+      getMeasurements(firebaseUser.uid),
+      getMealLogs(firebaseUser.uid),
+      getWorkoutLogs(firebaseUser.uid),
+    ])
+      .then(([loadedStages, loadedGoals, loadedMeas, loadedMeals, loadedWorkouts]) => {
+        setStages(loadedStages);
+        setGoals(loadedGoals);
+        setMeasurements(loadedMeas);
+        setMeals(loadedMeals);
+        setWorkouts(loadedWorkouts);
+        const current = loadedStages.find((s) => s.status === 'in_progress') || loadedStages[0];
         if (current) setSelectedStage(current.stageNumber);
       })
       .finally(() => setLoading(false));
   }, [firebaseUser]);
 
   const now = new Date();
+  const today = now.toISOString().slice(0, 10);
   const formattedDate = now.toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
@@ -43,9 +70,19 @@ export default function HomeDashboardPage() {
   const journeyPct = stages.length > 0 ? Math.round((completedCount / stages.length) * 100) : 0;
   const focusedStage = stages.find((s) => s.stageNumber === selectedStage) || stages[0];
 
+  const todayCalories = meals
+    .filter((m) => m.date === today)
+    .reduce((sum, m) => sum + m.calories, 0);
+  const weekMinutes = workouts
+    .filter((w) => Date.now() - new Date(w.date).getTime() <= 7 * 86400000)
+    .reduce((sum, w) => sum + w.durationMinutes, 0);
+  const activeGoalsCount = goals.filter((g) => g.status === 'active').length;
+  const latestMeasurement = measurements[0];
+  const displayWeight = latestMeasurement?.weightKg ?? profile?.currentWeightKg ?? null;
+
   return (
     <div className={`${styles.stack} anim-fade-up`}>
-      {/* Minimalist Inline Telemetry Bar (Inspired by reference) */}
+      {/* Minimalist Inline Telemetry Bar */}
       <section className={styles.telemetryBar}>
         <div className={styles.identityPill}>
           <span className={styles.identityHex}>{fullName.charAt(0).toUpperCase()}</span>
@@ -61,29 +98,27 @@ export default function HomeDashboardPage() {
           <div className={styles.metricItem}>
             <span className={styles.metricLabel}>Weight</span>
             <span className={`${styles.metricValue} tabular-nums`}>
-              {profile?.currentWeightKg ?? '—'}
-              {profile?.currentWeightKg && <span className={styles.metricUnit}>kg</span>}
+              {displayWeight ?? '—'}
+              {displayWeight && <span className={styles.metricUnit}>kg</span>}
             </span>
           </div>
           <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Height</span>
+            <span className={styles.metricLabel}>Today Intake</span>
             <span className={`${styles.metricValue} tabular-nums`}>
-              {profile?.heightCm ?? '—'}
-              {profile?.heightCm && <span className={styles.metricUnit}>cm</span>}
+              {todayCalories}
+              <span className={styles.metricUnit}>kcal</span>
             </span>
           </div>
           <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Journey</span>
+            <span className={styles.metricLabel}>Week Activity</span>
             <span className={`${styles.metricValue} tabular-nums`}>
-              0{focusedStage?.stageNumber ?? 1}
-              <span className={styles.metricUnit}>/ 07</span>
+              {weekMinutes}
+              <span className={styles.metricUnit}>min</span>
             </span>
           </div>
           <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Status</span>
-            <span className={styles.metricValue} style={{ fontSize: '1rem' }}>
-              {profile?.onboardingCompleted ? 'Active' : 'Setup'}
-            </span>
+            <span className={styles.metricLabel}>Active Goals</span>
+            <span className={`${styles.metricValue} tabular-nums`}>0{activeGoalsCount}</span>
           </div>
         </div>
       </section>
@@ -137,19 +172,17 @@ export default function HomeDashboardPage() {
 
             {focusedStage && (
               <Card padding="lg" className="anim-scale-in">
-                <div className={styles.rowBetween} style={{ marginBottom: '0.65rem' }}>
+                <div className={styles.rowBetween} style={{ marginBottom: '0.6rem' }}>
                   <div>
                     <span className={styles.dateLabel}>Stage 0{focusedStage.stageNumber}</span>
                     <h3 style={{ fontSize: '1.15rem', fontWeight: 700 }}>{focusedStage.title}</h3>
                   </div>
-                  <StatusBadge
-                    tone={focusedStage.phaseAvailable ? focusedStage.status : 'coming_soon'}
-                  >
-                    {focusedStage.phaseAvailable ? focusedStage.status.replace('_', ' ') : 'Roadmap'}
+                  <StatusBadge tone={focusedStage.status}>
+                    {focusedStage.status.replace('_', ' ')}
                   </StatusBadge>
                 </div>
 
-                <p className={styles.muted} style={{ marginBottom: '1.1rem', maxWidth: 620 }}>
+                <p className={styles.muted} style={{ marginBottom: '1rem', maxWidth: 620 }}>
                   {focusedStage.description}
                 </p>
 
@@ -160,14 +193,14 @@ export default function HomeDashboardPage() {
                     <Button variant="primary" size="sm">
                       <ClipboardList size={14} />
                       <span>
-                        {profile?.onboardingCompleted ? 'Review Assessment' : 'Start Assessment'}
+                        {profile?.onboardingCompleted ? 'Update Assessment' : 'Start Assessment'}
                       </span>
                     </Button>
                   </Link>
                   <Link href="/goals">
                     <Button variant="secondary" size="sm">
                       <Target size={14} />
-                      <span>Configure Goals</span>
+                      <span>Manage Goals</span>
                     </Button>
                   </Link>
                 </div>
@@ -177,7 +210,7 @@ export default function HomeDashboardPage() {
         )}
       </section>
 
-      {/* Airy Lower Row: Upcoming Modules + Progress Snapshot */}
+      {/* Airy Lower Row: Live Progress Snapshot + Live Daily Ecosystem */}
       <section className={styles.grid2}>
         <Card padding="md">
           <div className={styles.rowBetween} style={{ marginBottom: '0.45rem' }}>
@@ -189,32 +222,33 @@ export default function HomeDashboardPage() {
             </div>
             <Link href="/progress">
               <Button variant="secondary" size="sm">
-                Open Progress
+                Log Entry
               </Button>
             </Link>
           </div>
           <p className={styles.muted}>
-            No measurements recorded yet. Your weight, body measurements, and consistency trends
-            will appear here once you begin tracking.
+            {latestMeasurement
+              ? `Latest check-in (${latestMeasurement.recordedOn}): ${latestMeasurement.weightKg ? `${latestMeasurement.weightKg} kg` : ''}${latestMeasurement.waistCm ? ` · Waist ${latestMeasurement.waistCm} cm` : ''}. ${measurements.length} total entries recorded.`
+              : 'No measurements logged yet. Record your first weight or waist check-in to start building your trend curve.'}
           </p>
         </Card>
 
         <Card padding="md">
-          <span className={styles.dateLabel}>Upcoming Modules</span>
-          <h2 className={styles.sectionTitle}>Daily Ecosystem</h2>
+          <span className={styles.dateLabel}>Daily Tracking</span>
+          <h2 className={styles.sectionTitle}>Nutrition &amp; Activity</h2>
           <p className={styles.muted} style={{ marginBottom: '0.8rem' }}>
-            Modular spaces ready for future nutrition and movement tracking.
+            Log Sri Lankan &amp; global meals or record your daily movement sessions.
           </p>
           <div className={styles.pillRow}>
             <Link href="/nutrition" className={styles.modulePill}>
               <Utensils size={14} />
               <span>Nutrition</span>
-              <StatusBadge tone="coming_soon">Soon</StatusBadge>
+              <StatusBadge tone="in_progress">{todayCalories} kcal</StatusBadge>
             </Link>
             <Link href="/activity" className={styles.modulePill}>
               <Activity size={14} />
               <span>Activity</span>
-              <StatusBadge tone="coming_soon">Soon</StatusBadge>
+              <StatusBadge tone="in_progress">{weekMinutes} min</StatusBadge>
             </Link>
           </div>
         </Card>

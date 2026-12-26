@@ -1,96 +1,292 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { ArrowRight, ShieldCheck, Target } from 'lucide-react';
-import { Button, Card, StatusBadge } from '@/components/ui';
+import React, { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  PauseCircle,
+  PlayCircle,
+  Plus,
+  Target,
+  Trash2,
+} from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import {
+  createGoal,
+  deleteGoal,
+  getGoals,
+  updateGoalStatus,
+} from '@/services/bodyflowService';
+import { validateWeightGoalSafety } from '@/lib/calculations/bodyMetrics';
+import type { FitnessGoal, GoalStatus, GoalType } from '@/lib/types/database';
+import { Button, Card, Input, Select, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
 
-const GOAL_TYPES = [
-  { key: 'weight_loss', label: 'Weight Loss', note: 'Safe weekly pace guardrails (≤ 1 kg/wk).' },
-  { key: 'weight_gain', label: 'Weight Gain', note: 'Steady, sustainable surplus targets.' },
-  { key: 'muscle_development', label: 'Muscle Development', note: 'Strength, measurements & consistency.' },
-  { key: 'fat_reduction', label: 'Fat Reduction', note: 'Waist & composition trend focus.' },
-  { key: 'body_recomposition', label: 'Body Recomposition', note: 'Multi-metric balance beyond scale weight.' },
-  { key: 'general_fitness', label: 'General Fitness', note: 'Energy, stamina, and sustainable routine.' },
-  { key: 'lifestyle_consistency', label: 'Lifestyle Consistency', note: 'Rhythm, sleep, hydration & steady habits.' },
-];
+const GOAL_LABELS: Record<GoalType, string> = {
+  weight_loss: 'Weight Loss',
+  weight_gain: 'Weight Gain',
+  muscle_development: 'Muscle Development',
+  fat_reduction: 'Fat Reduction',
+  body_recomposition: 'Body Recomposition',
+  general_fitness: 'General Fitness',
+  lifestyle_consistency: 'Lifestyle Consistency',
+};
 
 export default function GoalsPage() {
-  const [selected, setSelected] = useState(GOAL_TYPES[0]);
+  const { firebaseUser, profile } = useAuth();
+  const [goals, setGoals] = useState<FitnessGoal[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+
+  const [goalType, setGoalType] = useState<GoalType>('body_recomposition');
+  const [targetWeightKg, setTargetWeightKg] = useState('');
+  const [targetDate, setTargetDate] = useState('');
+  const [weeklyMinutes, setWeeklyMinutes] = useState('150');
+  const [commitment, setCommitment] = useState<'light' | 'moderate' | 'dedicated'>('moderate');
+  const [motivation, setMotivation] = useState('');
+
+  useEffect(() => {
+    if (!firebaseUser) return;
+    getGoals(firebaseUser.uid)
+      .then(setGoals)
+      .finally(() => setLoading(false));
+  }, [firebaseUser]);
+
+  const weeksBetween = targetDate
+    ? Math.max(1, Math.round((new Date(targetDate).getTime() - Date.now()) / (7 * 86400000)))
+    : 12;
+
+  const safetyCheck =
+    profile?.currentWeightKg && targetWeightKg
+      ? validateWeightGoalSafety(profile.currentWeightKg, Number(targetWeightKg), weeksBetween)
+      : { safe: true };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firebaseUser) return;
+    setCreating(true);
+    try {
+      const created = await createGoal(firebaseUser.uid, {
+        goalType,
+        status: 'active',
+        targetWeightKg: targetWeightKg ? Number(targetWeightKg) : null,
+        targetDate: targetDate || null,
+        weeklyExerciseMinutes: weeklyMinutes ? Number(weeklyMinutes) : null,
+        commitmentLevel: commitment,
+        motivation: motivation.trim() || null,
+      });
+      setGoals((prev) => [created, ...prev]);
+      setTargetWeightKg('');
+      setTargetDate('');
+      setMotivation('');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleStatus = async (goalId: string, status: GoalStatus) => {
+    if (!firebaseUser) return;
+    await updateGoalStatus(firebaseUser.uid, goalId, status);
+    setGoals((prev) => prev.map((g) => (g.id === goalId ? { ...g, status } : g)));
+  };
+
+  const handleDelete = async (goalId: string) => {
+    if (!firebaseUser) return;
+    await deleteGoal(firebaseUser.uid, goalId);
+    setGoals((prev) => prev.filter((g) => g.id !== goalId));
+  };
+
+  const activeCount = goals.filter((g) => g.status === 'active').length;
+  const completedCount = goals.filter((g) => g.status === 'completed').length;
 
   return (
     <div className={`${styles.stack} anim-fade-up`}>
       <section className={styles.telemetryBar}>
         <div>
-          <span className={styles.dateLabel}>Stage 02 · Personalisation</span>
-          <h1 className={styles.pageTitle}>Goal Configuration</h1>
+          <span className={styles.dateLabel}>Stage 02 · Goal Architecture</span>
+          <h1 className={styles.pageTitle}>Goals</h1>
         </div>
 
         <div className={styles.metricsStrip}>
           <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Active Goals</span>
-            <span className={`${styles.metricValue} tabular-nums`}>00</span>
+            <span className={styles.metricLabel}>Active</span>
+            <span className={`${styles.metricValue} tabular-nums`}>0{activeCount}</span>
           </div>
           <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Guardrails</span>
-            <span className={styles.metricValue} style={{ fontSize: '1rem' }}>
-              Active
-            </span>
+            <span className={styles.metricLabel}>Completed</span>
+            <span className={`${styles.metricValue} tabular-nums`}>0{completedCount}</span>
           </div>
           <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Dimensions</span>
-            <span className={styles.metricValue} style={{ fontSize: '1rem' }}>
-              Multi-Axis
-            </span>
+            <span className={styles.metricLabel}>Total</span>
+            <span className={`${styles.metricValue} tabular-nums`}>0{goals.length}</span>
           </div>
         </div>
       </section>
 
-      <div className={styles.pillRow}>
-        {GOAL_TYPES.map((g) => (
-          <button
-            key={g.key}
-            type="button"
-            onClick={() => setSelected(g)}
-            className={styles.modulePill}
-            style={{
-              cursor: 'pointer',
-              background: selected.key === g.key ? 'var(--bg-chrome-deep)' : undefined,
-              color: selected.key === g.key ? 'var(--volt)' : undefined,
-              borderColor: selected.key === g.key ? 'var(--bg-chrome-deep)' : undefined,
-            }}
-          >
-            <Target size={13} />
-            <span>{g.label}</span>
-          </button>
-        ))}
-      </div>
+      <div className={styles.grid2}>
+        {/* Create Goal Form */}
+        <Card padding="lg">
+          <h2 className={styles.sectionTitle} style={{ marginBottom: '0.85rem' }}>
+            Configure New Goal
+          </h2>
+          <form onSubmit={handleCreate} className={styles.formGrid}>
+            <Select
+              label="Goal Focus"
+              value={goalType}
+              onChange={(e) => setGoalType(e.target.value as GoalType)}
+              options={Object.entries(GOAL_LABELS).map(([value, label]) => ({ value, label }))}
+            />
 
-      <Card padding="lg" className="anim-scale-in">
-        <div className={styles.rowBetween} style={{ marginBottom: '0.6rem' }}>
-          <div>
-            <span className={styles.dateLabel}>Selected Track</span>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>{selected.label}</h2>
-          </div>
-          <StatusBadge tone="upcoming">Phase 2</StatusBadge>
-        </div>
+            <div className={styles.grid2}>
+              <Input
+                label="Target Weight (kg, optional)"
+                type="number"
+                step="0.1"
+                placeholder="e.g. 65"
+                value={targetWeightKg}
+                onChange={(e) => setTargetWeightKg(e.target.value)}
+              />
+              <Input
+                label="Target Date (optional)"
+                type="date"
+                value={targetDate}
+                onChange={(e) => setTargetDate(e.target.value)}
+              />
+            </div>
 
-        <p className={styles.muted} style={{ maxWidth: 620 }}>
-          {selected.note} BODYFLOW lets you create, edit, pause, or complete goals without treating
-          body weight as the sole indicator of progress.
-        </p>
+            <div className={styles.grid2}>
+              <Input
+                label="Weekly Activity (min)"
+                type="number"
+                min="0"
+                value={weeklyMinutes}
+                onChange={(e) => setWeeklyMinutes(e.target.value)}
+              />
+              <Select
+                label="Commitment"
+                value={commitment}
+                onChange={(e) => setCommitment(e.target.value as 'light' | 'moderate' | 'dedicated')}
+                options={[
+                  { value: 'light', label: 'Light & Flexible' },
+                  { value: 'moderate', label: 'Moderate & Steady' },
+                  { value: 'dedicated', label: 'Dedicated' },
+                ]}
+              />
+            </div>
 
-        <div className={styles.actionsRow}>
-          <Link href="/journey">
-            <Button variant="primary" size="sm">
-              <ShieldCheck size={14} />
-              <span>View My Body Journey</span>
-              <ArrowRight size={14} />
+            <Input
+              label="Personal Motivation"
+              placeholder="e.g. Steady energy, stronger posture..."
+              value={motivation}
+              onChange={(e) => setMotivation(e.target.value)}
+            />
+
+            {!safetyCheck.safe && (
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 8,
+                  padding: '0.7rem 0.9rem',
+                  borderRadius: 12,
+                  background: 'var(--state-warning-bg)',
+                  color: 'var(--state-warning)',
+                  fontSize: '0.78rem',
+                }}
+              >
+                <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{safetyCheck.warning}</span>
+              </div>
+            )}
+
+            <Button type="submit" variant="primary" size="sm" loading={creating}>
+              <Plus size={14} />
+              <span>Add Goal</span>
             </Button>
-          </Link>
-        </div>
-      </Card>
+          </form>
+        </Card>
+
+        {/* Active Goals List */}
+        <Card padding="lg">
+          <h2 className={styles.sectionTitle} style={{ marginBottom: '0.85rem' }}>
+            Your Goals
+          </h2>
+
+          {loading ? (
+            <p className={styles.muted}>Loading goals...</p>
+          ) : goals.length === 0 ? (
+            <p className={styles.muted}>
+              No goals yet. Add your first realistic wellness goal on the left to unlock Stage 02 of
+              your Body Journey.
+            </p>
+          ) : (
+            <div className={styles.stack} style={{ gap: '0.75rem' }}>
+              {goals.map((g) => (
+                <div
+                  key={g.id}
+                  style={{
+                    padding: '0.9rem 1rem',
+                    borderRadius: 16,
+                    background: 'var(--bg-card-pure)',
+                    border: '1px solid var(--line-subtle)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <div className={styles.rowBetween}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Target size={15} />
+                      <strong style={{ fontSize: '0.9rem' }}>{GOAL_LABELS[g.goalType]}</strong>
+                    </div>
+                    <StatusBadge
+                      tone={
+                        g.status === 'completed'
+                          ? 'completed'
+                          : g.status === 'active'
+                            ? 'in_progress'
+                            : 'upcoming'
+                      }
+                    >
+                      {g.status}
+                    </StatusBadge>
+                  </div>
+
+                  <p className={styles.smallMuted}>
+                    {g.targetWeightKg ? `Target: ${g.targetWeightKg} kg · ` : ''}
+                    {g.targetDate ? `By ${g.targetDate} · ` : ''}
+                    {g.weeklyExerciseMinutes ? `${g.weeklyExerciseMinutes} min/wk` : ''}
+                    {g.motivation ? ` — "${g.motivation}"` : ''}
+                  </p>
+
+                  <div className={styles.pillRow}>
+                    {g.status !== 'active' && (
+                      <Button variant="secondary" size="sm" onClick={() => handleStatus(g.id, 'active')}>
+                        <PlayCircle size={13} />
+                        <span>Resume</span>
+                      </Button>
+                    )}
+                    {g.status === 'active' && (
+                      <Button variant="secondary" size="sm" onClick={() => handleStatus(g.id, 'paused')}>
+                        <PauseCircle size={13} />
+                        <span>Pause</span>
+                      </Button>
+                    )}
+                    {g.status !== 'completed' && (
+                      <Button variant="sage" size="sm" onClick={() => handleStatus(g.id, 'completed')}>
+                        <CheckCircle2 size={13} />
+                        <span>Complete</span>
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="sm" onClick={() => handleDelete(g.id)} aria-label="Delete goal">
+                      <Trash2 size={13} />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

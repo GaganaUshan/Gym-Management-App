@@ -111,10 +111,37 @@ export interface BodyJourneyStage {
   description: string;
   status: JourneyStageStatus;
   completionPct: number;
-  phaseAvailable: boolean; // true for Stage 01 & 02 in Phase 1-3; foundation state for 03-07
+  phaseAvailable: boolean;
   unlockedAt?: string | null;
   completedAt?: string | null;
   updatedAt: string;
+}
+
+export interface MealLog {
+  id: string;
+  userId: string;
+  date: string; // YYYY-MM-DD
+  mealLabel: string; // e.g., First Meal, Midday, Evening, Snack
+  foodName: string;
+  portionLabel: string;
+  servings: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  createdAt: string;
+}
+
+export interface WorkoutLog {
+  id: string;
+  userId: string;
+  date: string; // YYYY-MM-DD
+  title: string;
+  category: 'strength' | 'cardio' | 'mobility' | 'sports';
+  durationMinutes: number;
+  intensity: 'light' | 'moderate' | 'vigorous';
+  notes?: string;
+  createdAt: string;
 }
 
 export const INITIAL_JOURNEY_STAGES: Omit<BodyJourneyStage, 'updatedAt'>[] = [
