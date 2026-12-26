@@ -43,14 +43,13 @@ export default function LandingPage() {
           <PolygonBackdrop variant="hero" />
 
           <div className={styles.inner}>
-            {/* Top Band: Hero + Compact Principles */}
+            {/* Top Band: Airy Hero + Minimalist Inline Telemetry */}
             <section className={`${styles.topBand} anim-fade-up`}>
               <div className={styles.hero}>
                 <CentraqubeBadge variant="pill" />
 
                 <h1 className={styles.heroTitle}>
-                  Understand Your Body.
-                  <br />
+                  Understand Your Body.{' '}
                   <span className={styles.heroMuted}>Build Your Balance.</span>
                 </h1>
 
@@ -59,42 +58,35 @@ export default function LandingPage() {
                   follow your interactive journey at a pace built for real life.
                 </p>
 
-                <div className={styles.heroActions}>
-                  <Link href="/register">
-                    <Button variant="primary" size="md">
-                      <span>Get Started</span>
-                      <ArrowRight size={15} />
-                    </Button>
-                  </Link>
-                  <Link href="/about">
-                    <Button variant="secondary" size="md">
-                      Discover BODYFLOW
-                    </Button>
-                  </Link>
-                </div>
-              </div>
+                <div className={styles.heroRow}>
+                  <div className={styles.heroActions}>
+                    <Link href="/register">
+                      <Button variant="primary" size="md">
+                        <span>Get Started</span>
+                        <ArrowRight size={15} />
+                      </Button>
+                    </Link>
+                    <Link href="/about">
+                      <Button variant="secondary" size="md">
+                        Discover BODYFLOW
+                      </Button>
+                    </Link>
+                  </div>
 
-              <div className={styles.pillarsInline}>
-                <div className={styles.pillarItem}>
-                  <span className={styles.pillarNum}>01 / MINIMAL</span>
-                  <span className={styles.pillarTitle}>Calm by architecture</span>
-                  <span className={styles.pillarDesc}>
-                    Zero visual clutter or fabricated metrics — only your real next step.
-                  </span>
-                </div>
-                <div className={styles.pillarItem}>
-                  <span className={styles.pillarNum}>02 / PERSONAL</span>
-                  <span className={styles.pillarTitle}>Built for your rhythm</span>
-                  <span className={styles.pillarDesc}>
-                    Ready for real schedules and Sri Lankan &amp; global food culture.
-                  </span>
-                </div>
-                <div className={styles.pillarItem}>
-                  <span className={styles.pillarNum}>03 / PRIVATE</span>
-                  <span className={styles.pillarTitle}>Isolated &amp; portable</span>
-                  <span className={styles.pillarDesc}>
-                    User-scoped Firestore security with offline PWA support &amp; JSON export.
-                  </span>
+                  <div className={styles.telemetryStrip}>
+                    <div className={styles.telemetryItem}>
+                      <span className={styles.telemetryLabel}>01 / Minimal</span>
+                      <span className={styles.telemetryVal}>Calm Architecture</span>
+                    </div>
+                    <div className={styles.telemetryItem}>
+                      <span className={styles.telemetryLabel}>02 / Personal</span>
+                      <span className={styles.telemetryVal}>Adaptive Rhythm</span>
+                    </div>
+                    <div className={styles.telemetryItem}>
+                      <span className={styles.telemetryLabel}>03 / Private</span>
+                      <span className={styles.telemetryVal}>Isolated &amp; PWA</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
@@ -123,14 +115,14 @@ export default function LandingPage() {
                       Capture body metrics, lifestyle rhythm, eating habits, and safety preferences.
                     </p>
                     <div className={styles.waveWrap} aria-hidden="true">
-                      <svg viewBox="0 0 220 28" width="100%" height="24" fill="none">
+                      <svg viewBox="0 0 220 24" width="100%" height="20" fill="none">
                         <path
-                          d="M0 20 Q 35 6, 70 16 T 140 12 T 220 8"
+                          d="M0 18 Q 35 5, 70 14 T 140 10 T 220 6"
                           stroke="#1A1C1B"
                           strokeWidth="1.5"
                         />
                         <path
-                          d="M0 20 Q 35 6, 70 16 T 140 12 T 220 8 L 220 28 L 0 28 Z"
+                          d="M0 18 Q 35 5, 70 14 T 140 10 T 220 6 L 220 24 L 0 24 Z"
                           fill="#E8FF47"
                           fillOpacity="0.35"
                         />
@@ -158,13 +150,13 @@ export default function LandingPage() {
                       Configure sustainable weight, body composition, and consistency targets.
                     </p>
                     <div className={styles.waveWrap} aria-hidden="true">
-                      <svg viewBox="0 0 220 28" width="100%" height="24" fill="none">
+                      <svg viewBox="0 0 220 24" width="100%" height="20" fill="none">
                         <polyline
-                          points="0,22 38,18 74,20 110,12 148,14 184,7 220,10"
+                          points="0,19 38,15 74,17 110,10 148,12 184,6 220,9"
                           stroke="#1A1C1B"
                           strokeWidth="1.5"
                         />
-                        <circle cx="184" cy="7" r="3.2" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
+                        <circle cx="184" cy="6" r="3" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
                       </svg>
                     </div>
                   </div>
@@ -174,7 +166,7 @@ export default function LandingPage() {
                 <div className={styles.flowColumn}>
                   <div className={styles.nodeRow}>
                     <span className={`${styles.nodeHex} ${styles.nodeHexDark}`}>
-                      <Plus size={14} />
+                      <Plus size={13} />
                     </span>
                     <div className={styles.nodeMeta}>
                       <span className={styles.nodeLabel}>Progression</span>
@@ -191,12 +183,12 @@ export default function LandingPage() {
                       Persistent timeline from baseline to continuous improvement without streak resets.
                     </p>
                     <div className={styles.waveWrap} aria-hidden="true">
-                      <svg viewBox="0 0 220 28" width="100%" height="24" fill="none">
-                        <line x1="8" y1="14" x2="212" y2="14" stroke="#C4C7BE" strokeWidth="1.4" />
-                        <circle cx="28" cy="14" r="4.5" fill="#1A1C1B" />
-                        <circle cx="84" cy="14" r="4.5" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
-                        <circle cx="140" cy="14" r="3.5" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
-                        <circle cx="194" cy="14" r="3.5" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
+                      <svg viewBox="0 0 220 24" width="100%" height="20" fill="none">
+                        <line x1="8" y1="12" x2="212" y2="12" stroke="#C4C7BE" strokeWidth="1.4" />
+                        <circle cx="28" cy="12" r="4" fill="#1A1C1B" />
+                        <circle cx="84" cy="12" r="4" fill="#E8FF47" stroke="#1A1C1B" strokeWidth="1.2" />
+                        <circle cx="140" cy="12" r="3.2" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
+                        <circle cx="194" cy="12" r="3.2" fill="#FFFFFF" stroke="#8A8D89" strokeWidth="1.2" />
                       </svg>
                     </div>
                   </div>
