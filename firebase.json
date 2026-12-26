@@ -11,8 +11,6 @@
       "**/.*",
       "**/node_modules/**"
     ],
-    "cleanUrls": true,
-    "trailingSlash": true,
     "headers": [
       {
         "source": "/sw.js",
