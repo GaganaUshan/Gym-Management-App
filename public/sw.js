@@ -1,5 +1,5 @@
-const CACHE_NAME = 'bodyflow-shell-v1';
-const SHELL_ASSETS = ['/', '/about', '/offline', '/manifest.webmanifest', '/icons/icon-192.svg'];
+const CACHE_NAME = 'bodyflow-shell-v2';
+const SHELL_ASSETS = ['/offline/', '/manifest.webmanifest', '/icons/icon-192.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -24,28 +24,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        return caches.match('/offline');
-      })
-    );
+  // Never intercept Next.js RSC payloads (.txt) or hashed static chunks
+  if (url.pathname.endsWith('.txt') || url.pathname.startsWith('/_next/')) {
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((response) => {
-          if (response.ok && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-    )
-  );
+  // Network-first for HTML page navigations, with offline fallback
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const fallback = await caches.match('/offline/');
+        return fallback || Response.error();
+      })
+    );
+  }
 });
