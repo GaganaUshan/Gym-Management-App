@@ -23,13 +23,14 @@ import {
 } from '@/services/bodyflowService';
 import {
   buildNutritionPlan,
+  estimateCustomFoodNutrition,
   getSuggestedMealsForSlot,
   type FastingProtocol,
   type MealSlot,
   type SuggestedMeal,
 } from '@/lib/calculations/nutritionEngine';
 import type { BodyAssessment, FitnessGoal, MealLog } from '@/lib/types/database';
-import { Button, Card, Input, ProgressBar, Select, StatusBadge } from '@/components/ui';
+import { Button, Card, Input, Modal, ProgressBar, Select, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
 
 interface FoodItem {
@@ -82,10 +83,23 @@ export default function NutritionPage() {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  // Quick log state
+  // Quick log & search state
+  const [mealSearch, setMealSearch] = useState('');
   const [search, setSearch] = useState('');
   const [mealLabel, setMealLabel] = useState<MealSlot | 'Snack'>('Breakfast');
   const [servings, setServings] = useState('1');
+
+  // Smart Custom Food Modal state
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customSlot, setCustomSlot] = useState<MealSlot | 'Snack'>('Breakfast');
+  const [customSize, setCustomSize] = useState<'small' | 'regular' | 'large'>('regular');
+  const [customCal, setCustomCal] = useState('');
+  const [customP, setCustomP] = useState('');
+  const [customC, setCustomC] = useState('');
+  const [customF, setCustomF] = useState('');
+  const [customCategory, setCustomCategory] = useState('');
+  const [savingCustom, setSavingCustom] = useState(false);
 
   // Optional fasting state (persisted locally for live timer)
   const [fastingProtocol, setFastingProtocol] = useState<FastingProtocol>('off');
@@ -135,10 +149,68 @@ export default function NutritionPage() {
     [profile, assessment, activeGoal, calorieOverride]
   );
 
-  const suggestedMeals = useMemo(
-    () => getSuggestedMealsForSlot(mealSlot, plan.dietPreference, plan.goalDirection),
-    [mealSlot, plan.dietPreference, plan.goalDirection]
-  );
+  const suggestedMeals = useMemo(() => {
+    const base = getSuggestedMealsForSlot(mealSlot, plan.dietPreference, plan.goalDirection);
+    const q = mealSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (m) =>
+        m.title.toLowerCase().includes(q) ||
+        m.itemsSummary.toLowerCase().includes(q) ||
+        m.origin.toLowerCase().includes(q)
+    );
+  }, [mealSlot, mealSearch, plan.dietPreference, plan.goalDirection]);
+
+  // Auto-estimate nutrition whenever custom food name or portion size changes
+  useEffect(() => {
+    if (!customName.trim()) {
+      setCustomCal('');
+      setCustomP('');
+      setCustomC('');
+      setCustomF('');
+      setCustomCategory('');
+      return;
+    }
+    const est = estimateCustomFoodNutrition(customName, customSize);
+    setCustomCal(String(est.calories));
+    setCustomP(String(est.proteinG));
+    setCustomC(String(est.carbsG));
+    setCustomF(String(est.fatG));
+    setCustomCategory(est.matchedCategory);
+  }, [customName, customSize]);
+
+  const openCustomModal = (prefillName = '', slot: MealSlot | 'Snack' = mealSlot) => {
+    setCustomName(prefillName);
+    setCustomSlot(slot);
+    setCustomSize('regular');
+    setCustomOpen(true);
+  };
+
+  const handleSaveCustomFood = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firebaseUser || !customName.trim()) return;
+    setSavingCustom(true);
+    try {
+      const est = estimateCustomFoodNutrition(customName, customSize);
+      const created = await addMealLog(firebaseUser.uid, {
+        date: today,
+        mealLabel: customSlot,
+        foodName: customName.trim(),
+        portionLabel: `${customSize} portion (${est.matchedCategory})`,
+        servings: 1,
+        calories: Number(customCal) || est.calories,
+        proteinG: Number(customP) || est.proteinG,
+        carbsG: Number(customC) || est.carbsG,
+        fatG: Number(customF) || est.fatG,
+      });
+      setLogs((prev) => [created, ...prev]);
+      setCustomOpen(false);
+      setCustomName('');
+      setMealSearch('');
+    } finally {
+      setSavingCustom(false);
+    }
+  };
 
   const todayLogs = logs.filter((l) => l.date === today);
   const totals = todayLogs.reduce(
@@ -323,59 +395,109 @@ export default function NutritionPage() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              {suggestedMeals.map((meal) => {
-                const alreadyLogged = todayLogs.some(
-                  (l) => l.mealLabel === meal.slot && l.foodName === meal.title
-                );
-                const isBest = meal.goals.includes(plan.goalDirection);
-                return (
-                  <div
-                    key={meal.id}
-                    className={styles.rowBetween}
-                    style={{
-                      padding: '0.8rem 0.95rem',
-                      borderRadius: 16,
-                      background: 'var(--bg-card-pure)',
-                      border: '1px solid var(--line-subtle)',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <div style={{ flex: 1, minWidth: 200 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <strong style={{ fontSize: '0.88rem' }}>{meal.title}</strong>
-                        {isBest && <StatusBadge tone="in_progress">Goal Fit</StatusBadge>}
-                      </div>
-                      <p className={styles.smallMuted} style={{ marginTop: 2 }}>
-                        {meal.itemsSummary}
-                      </p>
-                      <p className={styles.smallMuted} style={{ marginTop: 3 }}>
-                        ~{meal.calories} kcal · P {meal.proteinG}g · C {meal.carbsG}g · F {meal.fatG}g
-                      </p>
-                    </div>
+            {/* Search Bar + Add Custom Food CTA */}
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.85rem', flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 190 }}>
+                <Input
+                  placeholder={`Search ${mealSlot.toLowerCase()} (roti, parata, shawarma, omelette...)`}
+                  leftIcon={<Search size={15} />}
+                  value={mealSearch}
+                  onChange={(e) => setMealSearch(e.target.value)}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                onClick={() => openCustomModal(mealSearch.trim(), mealSlot)}
+              >
+                <Plus size={14} />
+                <span>Add Custom Food</span>
+              </Button>
+            </div>
 
-                    <Button
-                      variant={alreadyLogged ? 'secondary' : 'sage'}
-                      size="sm"
-                      loading={savingId === meal.id}
-                      onClick={() => handleSelectSuggested(meal)}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', maxHeight: 330, overflowY: 'auto' }}>
+              {suggestedMeals.length === 0 ? (
+                <div
+                  style={{
+                    padding: '1.25rem',
+                    borderRadius: 16,
+                    background: 'var(--bg-card-pure)',
+                    border: '1px solid var(--line-subtle)',
+                    textAlign: 'center',
+                  }}
+                >
+                  <p className={styles.muted} style={{ marginBottom: '0.75rem' }}>
+                    &ldquo;{mealSearch}&rdquo; isn&apos;t in the preset list yet — we can
+                    auto-estimate its calories &amp; macros for you.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="sage"
+                    size="sm"
+                    onClick={() => openCustomModal(mealSearch.trim(), mealSlot)}
+                  >
+                    <Sparkles size={14} />
+                    <span>
+                      Add &ldquo;{mealSearch}&rdquo; (~
+                      {estimateCustomFoodNutrition(mealSearch).calories} kcal)
+                    </span>
+                  </Button>
+                </div>
+              ) : (
+                suggestedMeals.map((meal) => {
+                  const alreadyLogged = todayLogs.some(
+                    (l) => l.mealLabel === meal.slot && l.foodName === meal.title
+                  );
+                  const isBest = meal.goals.includes(plan.goalDirection);
+                  return (
+                    <div
+                      key={meal.id}
+                      className={styles.rowBetween}
+                      style={{
+                        padding: '0.8rem 0.95rem',
+                        borderRadius: 16,
+                        background: 'var(--bg-card-pure)',
+                        border: '1px solid var(--line-subtle)',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                      }}
                     >
-                      {alreadyLogged ? (
-                        <>
-                          <Check size={13} />
-                          <span>Add Again</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus size={13} />
-                          <span>Select</span>
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                );
-              })}
+                      <div style={{ flex: 1, minWidth: 200 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: '0.88rem' }}>{meal.title}</strong>
+                          {isBest && <StatusBadge tone="in_progress">Goal Fit</StatusBadge>}
+                        </div>
+                        <p className={styles.smallMuted} style={{ marginTop: 2 }}>
+                          {meal.itemsSummary}
+                        </p>
+                        <p className={styles.smallMuted} style={{ marginTop: 3 }}>
+                          ~{meal.calories} kcal · P {meal.proteinG}g · C {meal.carbsG}g · F {meal.fatG}g
+                        </p>
+                      </div>
+
+                      <Button
+                        variant={alreadyLogged ? 'secondary' : 'sage'}
+                        size="sm"
+                        loading={savingId === meal.id}
+                        onClick={() => handleSelectSuggested(meal)}
+                      >
+                        {alreadyLogged ? (
+                          <>
+                            <Check size={13} />
+                            <span>Add Again</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus size={13} />
+                            <span>Select</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </Card>
 
@@ -387,8 +509,9 @@ export default function NutritionPage() {
             <ProgressBar value={calPct} label={`Daily Target (${totals.calories} / ${plan.dailyCalories} kcal)`} />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '1rem' }}>
-              {(['Breakfast', 'Lunch', 'Dinner'] as MealSlot[]).map((slot) => {
+              {(['Breakfast', 'Lunch', 'Dinner', 'Snack'] as (MealSlot | 'Snack')[]).map((slot) => {
                 const slotLogs = todayLogs.filter((l) => l.mealLabel === slot);
+                if (slot === 'Snack' && slotLogs.length === 0) return null;
                 const slotPlan = plan.schedule.find((s) => s.slot === slot);
                 return (
                   <div
@@ -707,6 +830,99 @@ export default function NutritionPage() {
           </Card>
         </div>
       )}
+
+      {/* Smart Custom Food Modal */}
+      <Modal
+        open={customOpen}
+        onClose={() => setCustomOpen(false)}
+        title="Add Custom Food (Smart Estimator)"
+      >
+        <form onSubmit={handleSaveCustomFood} className={styles.formGrid}>
+          <Input
+            label="Food Name"
+            placeholder="e.g. Cheese Roll, Chicken Bun, Chicken Kottu..."
+            required
+            value={customName}
+            onChange={(e) => setCustomName(e.target.value)}
+          />
+
+          <div className={styles.grid2}>
+            <Select
+              label="Meal"
+              value={customSlot}
+              onChange={(e) => setCustomSlot(e.target.value as MealSlot | 'Snack')}
+              options={[
+                { value: 'Breakfast', label: 'Breakfast' },
+                { value: 'Lunch', label: 'Lunch' },
+                { value: 'Dinner', label: 'Dinner' },
+                { value: 'Snack', label: 'Snack' },
+              ]}
+            />
+            <Select
+              label="Portion Size"
+              value={customSize}
+              onChange={(e) => setCustomSize(e.target.value as 'small' | 'regular' | 'large')}
+              options={[
+                { value: 'small', label: 'Small (0.75×)' },
+                { value: 'regular', label: 'Regular (1×)' },
+                { value: 'large', label: 'Large (1.35×)' },
+              ]}
+            />
+          </div>
+
+          {customCategory && (
+            <div className={styles.rowBetween}>
+              <span className={styles.smallMuted}>Detected: {customCategory}</span>
+              <StatusBadge tone="in_progress">Auto-Estimated</StatusBadge>
+            </div>
+          )}
+
+          <div className={styles.grid2}>
+            <Input
+              label="Calories (kcal)"
+              type="number"
+              value={customCal}
+              onChange={(e) => setCustomCal(e.target.value)}
+            />
+            <Input
+              label="Protein (g)"
+              type="number"
+              step="0.1"
+              value={customP}
+              onChange={(e) => setCustomP(e.target.value)}
+            />
+            <Input
+              label="Carbs (g)"
+              type="number"
+              step="0.1"
+              value={customC}
+              onChange={(e) => setCustomC(e.target.value)}
+            />
+            <Input
+              label="Fat (g)"
+              type="number"
+              step="0.1"
+              value={customF}
+              onChange={(e) => setCustomF(e.target.value)}
+            />
+          </div>
+
+          <p className={styles.smallMuted}>
+            Values are smart estimates based on typical preparation — you can adjust any number
+            before saving.
+          </p>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <Button type="button" variant="secondary" size="sm" onClick={() => setCustomOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="sage" size="sm" loading={savingCustom}>
+              <Plus size={14} />
+              <span>Log Food</span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

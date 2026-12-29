@@ -235,6 +235,58 @@ export const SUGGESTED_MEALS: SuggestedMeal[] = [
     fatG: 18,
   },
   {
+    id: 'bf-roti-chicken-curry',
+    slot: 'Breakfast',
+    title: 'Pol Roti with Chicken Curry',
+    itemsSummary: '2 pol roti · 1 serving chicken curry · light lunu miris',
+    origin: 'Sri Lankan',
+    diets: ['sri_lankan_mixed'],
+    goals: ['gain', 'maintain'],
+    calories: 690,
+    proteinG: 34,
+    carbsG: 72,
+    fatG: 28,
+  },
+  {
+    id: 'bf-parata-dhal-egg',
+    slot: 'Breakfast',
+    title: 'Parata with Dhal Curry & Boiled Egg',
+    itemsSummary: '2 parata · 1/2 cup dhal curry · 1 boiled egg',
+    origin: 'Sri Lankan',
+    diets: ['sri_lankan_mixed', 'pescatarian'],
+    goals: ['gain', 'maintain'],
+    calories: 620,
+    proteinG: 20,
+    carbsG: 78,
+    fatG: 24,
+  },
+  {
+    id: 'bf-omelette-toast',
+    slot: 'Breakfast',
+    title: '2-Egg Omelette & Wholegrain Toast',
+    itemsSummary: '2-egg onion & chilli omelette · 2 slices toast',
+    origin: 'Global',
+    diets: ['sri_lankan_mixed', 'vegetarian', 'pescatarian'],
+    goals: ['lose', 'maintain'],
+    calories: 390,
+    proteinG: 19,
+    carbsG: 32,
+    fatG: 20,
+  },
+  {
+    id: 'bf-boiled-eggs-banana',
+    slot: 'Breakfast',
+    title: 'Boiled Eggs & Banana (Quick Office Start)',
+    itemsSummary: '3 boiled eggs · 1 medium banana · black coffee / tea',
+    origin: 'Global',
+    diets: ['sri_lankan_mixed', 'vegetarian', 'pescatarian'],
+    goals: ['lose', 'maintain'],
+    calories: 335,
+    proteinG: 20,
+    carbsG: 29,
+    fatG: 16,
+  },
+  {
     id: 'bf-oats-banana-curd',
     slot: 'Breakfast',
     title: 'Rolled Oats, Banana & Curd Bowl',
@@ -302,6 +354,32 @@ export const SUGGESTED_MEALS: SuggestedMeal[] = [
     fatG: 26,
   },
   {
+    id: 'ln-shawarma-wrap',
+    slot: 'Lunch',
+    title: 'Chicken Shawarma Wrap',
+    itemsSummary: '1 regular grilled chicken shawarma wrap · garlic sauce & salad',
+    origin: 'Global',
+    diets: ['sri_lankan_mixed'],
+    goals: ['maintain', 'gain'],
+    calories: 560,
+    proteinG: 32,
+    carbsG: 52,
+    fatG: 24,
+  },
+  {
+    id: 'ln-parata-chicken',
+    slot: 'Lunch',
+    title: 'Parata with Chicken Curry & Gravy',
+    itemsSummary: '2 parata · 1 serving chicken curry · cucumber salad',
+    origin: 'Sri Lankan',
+    diets: ['sri_lankan_mixed'],
+    goals: ['gain', 'maintain'],
+    calories: 710,
+    proteinG: 34,
+    carbsG: 76,
+    fatG: 29,
+  },
+  {
     id: 'ln-red-rice-fish-lean',
     slot: 'Lunch',
     title: 'Red Rice, Fish Ambul Thiyal & Mallum',
@@ -343,17 +421,43 @@ export const SUGGESTED_MEALS: SuggestedMeal[] = [
 
   // DINNER
   {
-    id: 'dn-pol-roti-egg-curry',
+    id: 'dn-roti-chicken-curry',
     slot: 'Dinner',
-    title: 'Pol Roti & Egg / Chicken Curry',
-    itemsSummary: '2 pol roti · light curry · cucumber salad',
+    title: 'Roti with Chicken Curry',
+    itemsSummary: '2 pol / flat roti · 1 serving chicken curry · cucumber salad',
+    origin: 'Sri Lankan',
+    diets: ['sri_lankan_mixed'],
+    goals: ['gain', 'maintain'],
+    calories: 660,
+    proteinG: 33,
+    carbsG: 68,
+    fatG: 27,
+  },
+  {
+    id: 'dn-shawarma-light',
+    slot: 'Dinner',
+    title: 'Grilled Chicken Shawarma Wrap',
+    itemsSummary: '1 chicken shawarma wrap (light sauce) · side salad',
+    origin: 'Global',
+    diets: ['sri_lankan_mixed'],
+    goals: ['lose', 'maintain', 'gain'],
+    calories: 510,
+    proteinG: 32,
+    carbsG: 48,
+    fatG: 20,
+  },
+  {
+    id: 'dn-parata-omelette',
+    slot: 'Dinner',
+    title: 'Parata with 2-Egg Omelette & Curry',
+    itemsSummary: '2 parata · 2-egg omelette · light gravy',
     origin: 'Sri Lankan',
     diets: ['sri_lankan_mixed', 'pescatarian'],
     goals: ['gain', 'maintain'],
     calories: 640,
     proteinG: 24,
     carbsG: 72,
-    fatG: 26,
+    fatG: 28,
   },
   {
     id: 'dn-string-hoppers-fish',
@@ -412,4 +516,108 @@ export function getSuggestedMealsForSlot(
     const bMatch = b.goals.includes(goalDirection) ? 0 : 1;
     return aMatch - bMatch;
   });
+}
+
+export interface EstimatedFoodResult {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  matchedCategory: string;
+}
+
+/**
+ * Intelligent deterministic nutrition estimator for custom Sri Lankan & international foods
+ * (e.g. "Cheese Roll", "Chicken Bun", "Chicken Kottu", "Beef Shawarma", "Milk Tea", etc.).
+ */
+export function estimateCustomFoodNutrition(
+  rawName: string,
+  portionSize: 'small' | 'regular' | 'large' = 'regular'
+): EstimatedFoodResult {
+  const q = rawName.toLowerCase().trim();
+  const mult = portionSize === 'small' ? 0.75 : portionSize === 'large' ? 1.35 : 1;
+
+  // Base food patterns (ordered most specific first)
+  const rules: {
+    match: RegExp;
+    label: string;
+    cal: number;
+    p: number;
+    c: number;
+    f: number;
+  }[] = [
+    { match: /cheese\s*roll|cheese\s*bun|cheese\s*pastry/, label: 'Cheese Bakery / Short Eat', cal: 320, p: 11, c: 30, f: 17 },
+    { match: /chicken\s*bun|fish\s*bun|egg\s*bun|sausage\s*bun|seeni\s*sambol\s*bun/, label: 'Sri Lankan Savoury Bun', cal: 310, p: 13, c: 38, f: 12 },
+    { match: /fish\s*roll|chicken\s*roll|egg\s*roll|veg\s*roll|spring\s*roll|cutlet|patty|samosa|ulundu\s*vadai|vadai/, label: 'Sri Lankan Short Eat', cal: 240, p: 8, c: 26, f: 12 },
+    { match: /shawarma|wrap|burrito|submarine|sub\b/, label: 'Wrap / Shawarma / Sub', cal: 520, p: 28, c: 50, f: 22 },
+    { match: /cheese\s*kottu/, label: 'Cheese Kottu', cal: 860, p: 32, c: 82, f: 44 },
+    { match: /kottu/, label: 'Kottu', cal: 680, p: 28, c: 78, f: 28 },
+    { match: /fried\s*rice|nasigoreng|biryani|biriyani/, label: 'Fried Rice / Biryani', cal: 650, p: 24, c: 82, f: 24 },
+    { match: /parata|paratha/, label: 'Parata', cal: 280, p: 6, c: 38, f: 11 },
+    { match: /roti|rotti|chapati/, label: 'Roti', cal: 245, p: 5, c: 34, f: 10 },
+    { match: /omelette|omelet|scrambled/, label: 'Egg Omelette', cal: 210, p: 14, c: 2, f: 16 },
+    { match: /boiled\s*egg|eggs?\b/, label: 'Eggs', cal: 155, p: 13, c: 1, f: 11 },
+    { match: /burger|cheeseburger/, label: 'Burger', cal: 540, p: 26, c: 44, f: 28 },
+    { match: /pizza/, label: 'Pizza Slice', cal: 290, p: 12, c: 34, f: 12 },
+    { match: /sandwich|toast/, label: 'Sandwich / Toast', cal: 310, p: 13, c: 36, f: 12 },
+    { match: /noodles|pasta|spaghetti|macaroni/, label: 'Noodles / Pasta', cal: 460, p: 15, c: 64, f: 15 },
+    { match: /kiribath|milk\s*rice/, label: 'Kiribath (Milk Rice)', cal: 310, p: 6, c: 48, f: 10 },
+    { match: /dosa|thosai|idli|vada/, label: 'South Indian / Thosai', cal: 270, p: 7, c: 44, f: 7 },
+    { match: /hopper/, label: 'Hopper', cal: 150, p: 4, c: 24, f: 4 },
+    { match: /pastry|puff|croissant|cake|donut|doughnut|muffin/, label: 'Bakery / Pastry', cal: 340, p: 6, c: 42, f: 17 },
+    { match: /iced\s*coffee|milk\s*tea|latte|cappuccino|milo|faluda/, label: 'Sweetened Beverage', cal: 165, p: 4, c: 26, f: 5 },
+    { match: /protein\s*shake|whey/, label: 'Protein Shake', cal: 160, p: 26, c: 8, f: 3 },
+    { match: /smoothie|juice/, label: 'Smoothie / Juice', cal: 190, p: 4, c: 38, f: 2 },
+    { match: /salad/, label: 'Fresh Salad', cal: 180, p: 8, c: 16, f: 9 },
+    { match: /curry|chicken|fish|beef|pork|prawn/, label: 'Protein Dish / Curry', cal: 270, p: 26, c: 8, f: 15 },
+    { match: /rice/, label: 'Rice Meal', cal: 420, p: 12, c: 68, f: 10 },
+  ];
+
+  let base = { label: 'General Mixed Food', cal: 280, p: 10, c: 34, f: 11 };
+  for (const r of rules) {
+    if (r.match.test(q)) {
+      base = { label: r.label, cal: r.cal, p: r.p, c: r.c, f: r.f };
+      break;
+    }
+  }
+
+  // Ingredient modifiers (only apply when not already baked into exact match)
+  let cal = base.cal;
+  let p = base.p;
+  let c = base.c;
+  let f = base.f;
+
+  if (/cheese/.test(q) && !/cheese/.test(base.label.toLowerCase())) {
+    cal += 95;
+    p += 6;
+    f += 8;
+  }
+  if (/chicken|beef|tuna|fish|prawn|turkey/.test(q) && p < 16) {
+    cal += 80;
+    p += 12;
+    f += 3;
+  }
+  if (/egg/.test(q) && !/egg/i.test(base.label)) {
+    cal += 75;
+    p += 6;
+    f += 5;
+  }
+  if (/fried|devilled|crispy/.test(q) && !/fried|kottu/i.test(base.label)) {
+    cal += 85;
+    f += 8;
+  }
+  if (/double|extra/.test(q)) {
+    cal *= 1.35;
+    p *= 1.35;
+    c *= 1.25;
+    f *= 1.35;
+  }
+
+  return {
+    calories: Math.round((cal * mult) / 5) * 5,
+    proteinG: Math.round(p * mult * 10) / 10,
+    carbsG: Math.round(c * mult * 10) / 10,
+    fatG: Math.round(f * mult * 10) / 10,
+    matchedCategory: base.label,
+  };
 }
