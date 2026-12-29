@@ -1,11 +1,35 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Plus, Search, Trash2, Utensils } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  Clock,
+  Flame,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Utensils,
+} from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { addMealLog, deleteMealLog, getMealLogs } from '@/services/bodyflowService';
-import type { MealLog } from '@/lib/types/database';
-import { Button, Card, Input, Select } from '@/components/ui';
+import { getUserPreferences } from '@/services/userService';
+import {
+  addMealLog,
+  deleteMealLog,
+  getAssessment,
+  getGoals,
+  getMealLogs,
+} from '@/services/bodyflowService';
+import {
+  buildNutritionPlan,
+  getSuggestedMealsForSlot,
+  type FastingProtocol,
+  type MealSlot,
+  type SuggestedMeal,
+} from '@/lib/calculations/nutritionEngine';
+import type { BodyAssessment, FitnessGoal, MealLog } from '@/lib/types/database';
+import { Button, Card, Input, ProgressBar, Select, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
 
 interface FoodItem {
@@ -37,27 +61,120 @@ const FOOD_CATALOGUE: FoodItem[] = [
   { name: 'Plain Curd / Yogurt', origin: 'Sri Lankan', portion: '1/2 cup (125g)', calories: 95, proteinG: 5, carbsG: 6, fatG: 5.5 },
 ];
 
+const FASTING_HOURS: Record<FastingProtocol, number> = {
+  off: 0,
+  '12:12': 12,
+  '14:10': 14,
+  '16:8': 16,
+};
+
+const FAST_STORAGE_KEY = 'bodyflow_active_fast';
+
 export default function NutritionPage() {
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, profile } = useAuth();
+
+  const [tab, setTab] = useState<'suggestions' | 'schedule' | 'quicklog'>('suggestions');
+  const [mealSlot, setMealSlot] = useState<MealSlot>('Breakfast');
   const [logs, setLogs] = useState<MealLog[]>([]);
+  const [assessment, setAssessment] = useState<BodyAssessment | null>(null);
+  const [activeGoal, setActiveGoal] = useState<FitnessGoal | null>(null);
+  const [calorieOverride, setCalorieOverride] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  // Quick log state
+  const [search, setSearch] = useState('');
+  const [mealLabel, setMealLabel] = useState<MealSlot | 'Snack'>('Breakfast');
+  const [servings, setServings] = useState('1');
+
+  // Optional fasting state (persisted locally for live timer)
+  const [fastingProtocol, setFastingProtocol] = useState<FastingProtocol>('off');
+  const [fastStartedAt, setFastStartedAt] = useState<number | null>(null);
+  const [nowTs, setNowTs] = useState<number>(() => Date.now());
 
   const today = new Date().toISOString().slice(0, 10);
-  const [search, setSearch] = useState('');
-  const [mealLabel, setMealLabel] = useState('First Meal');
-  const [servings, setServings] = useState('1');
 
   useEffect(() => {
     if (!firebaseUser) return;
-    getMealLogs(firebaseUser.uid)
-      .then(setLogs)
+    Promise.all([
+      getMealLogs(firebaseUser.uid),
+      getAssessment(firebaseUser.uid),
+      getGoals(firebaseUser.uid),
+      getUserPreferences(firebaseUser.uid),
+    ])
+      .then(([loadedLogs, loadedAssessment, loadedGoals, prefs]) => {
+        setLogs(loadedLogs);
+        setAssessment(loadedAssessment);
+        setActiveGoal(loadedGoals.find((g) => g.status === 'active') || loadedGoals[0] || null);
+        if (prefs?.dailyCalorieTarget) setCalorieOverride(prefs.dailyCalorieTarget);
+      })
       .finally(() => setLoading(false));
   }, [firebaseUser]);
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(FAST_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { protocol: FastingProtocol; startedAt: number | null };
+        if (parsed.protocol) setFastingProtocol(parsed.protocol);
+        if (parsed.startedAt) setFastStartedAt(parsed.startedAt);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!fastStartedAt) return;
+    const id = setInterval(() => setNowTs(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, [fastStartedAt]);
+
+  const plan = useMemo(
+    () => buildNutritionPlan(profile, assessment, activeGoal, calorieOverride),
+    [profile, assessment, activeGoal, calorieOverride]
+  );
+
+  const suggestedMeals = useMemo(
+    () => getSuggestedMealsForSlot(mealSlot, plan.dietPreference, plan.goalDirection),
+    [mealSlot, plan.dietPreference, plan.goalDirection]
+  );
+
+  const todayLogs = logs.filter((l) => l.date === today);
+  const totals = todayLogs.reduce(
+    (acc, item) => ({
+      calories: acc.calories + item.calories,
+      protein: Math.round((acc.protein + item.proteinG) * 10) / 10,
+      carbs: Math.round((acc.carbs + item.carbsG) * 10) / 10,
+      fat: Math.round((acc.fat + item.fatG) * 10) / 10,
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0 }
+  );
+
+  const handleSelectSuggested = async (meal: SuggestedMeal) => {
+    if (!firebaseUser) return;
+    setSavingId(meal.id);
+    try {
+      const created = await addMealLog(firebaseUser.uid, {
+        date: today,
+        mealLabel: meal.slot,
+        foodName: meal.title,
+        portionLabel: meal.itemsSummary,
+        servings: 1,
+        calories: meal.calories,
+        proteinG: meal.proteinG,
+        carbsG: meal.carbsG,
+        fatG: meal.fatG,
+      });
+      setLogs((prev) => [created, ...prev]);
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const handleQuickLog = async (food: FoodItem) => {
     if (!firebaseUser) return;
-    setSaving(true);
+    setSavingId(food.name);
     const mult = Math.max(0.25, Number(servings) || 1);
     try {
       const created = await addMealLog(firebaseUser.uid, {
@@ -73,7 +190,7 @@ export default function NutritionPage() {
       });
       setLogs((prev) => [created, ...prev]);
     } finally {
-      setSaving(false);
+      setSavingId(null);
     }
   };
 
@@ -83,16 +200,22 @@ export default function NutritionPage() {
     setLogs((prev) => prev.filter((l) => l.id !== id));
   };
 
-  const todayLogs = logs.filter((l) => l.date === today);
-  const totals = todayLogs.reduce(
-    (acc, item) => ({
-      calories: acc.calories + item.calories,
-      protein: Math.round((acc.protein + item.proteinG) * 10) / 10,
-      carbs: Math.round((acc.carbs + item.carbsG) * 10) / 10,
-      fat: Math.round((acc.fat + item.fatG) * 10) / 10,
-    }),
-    { calories: 0, protein: 0, carbs: 0, fat: 0 }
-  );
+  const updateFasting = (protocol: FastingProtocol, startedAt: number | null) => {
+    setFastingProtocol(protocol);
+    setFastStartedAt(startedAt);
+    setNowTs(Date.now());
+    try {
+      localStorage.setItem(FAST_STORAGE_KEY, JSON.stringify({ protocol, startedAt }));
+    } catch {
+      // ignore
+    }
+  };
+
+  const fastTargetHours = FASTING_HOURS[fastingProtocol];
+  const elapsedMs = fastStartedAt ? Math.max(0, nowTs - fastStartedAt) : 0;
+  const elapsedHours = elapsedMs / 3600000;
+  const fastPct =
+    fastTargetHours > 0 ? Math.min(100, Math.round((elapsedHours / fastTargetHours) * 100)) : 0;
 
   const filteredFoods = FOOD_CATALOGUE.filter(
     (f) =>
@@ -100,171 +223,490 @@ export default function NutritionPage() {
       f.origin.toLowerCase().includes(search.toLowerCase())
   );
 
+  const calPct = Math.min(100, Math.round((totals.calories / plan.dailyCalories) * 100));
+
   return (
     <div className={`${styles.stack} anim-fade-up`}>
+      {/* Telemetry Header */}
       <section className={styles.telemetryBar}>
         <div>
-          <span className={styles.dateLabel}>Today · Estimated Intake</span>
+          <span className={styles.dateLabel}>{plan.goalLabel} · Adaptive Nutrition</span>
           <h1 className={styles.pageTitle}>Nutrition</h1>
         </div>
 
         <div className={styles.metricsStrip}>
           <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Calories</span>
+            <span className={styles.metricLabel}>Today / Target</span>
             <span className={`${styles.metricValue} tabular-nums`}>
               {totals.calories}
-              <span className={styles.metricUnit}>kcal</span>
+              <span className={styles.metricUnit}>/ {plan.dailyCalories} kcal</span>
             </span>
           </div>
           <div className={styles.metricItem}>
             <span className={styles.metricLabel}>Protein</span>
             <span className={`${styles.metricValue} tabular-nums`}>
               {totals.protein}
-              <span className={styles.metricUnit}>g</span>
+              <span className={styles.metricUnit}>/ {plan.proteinTargetG}g</span>
             </span>
           </div>
           <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Carbs</span>
-            <span className={`${styles.metricValue} tabular-nums`}>
-              {totals.carbs}
-              <span className={styles.metricUnit}>g</span>
-            </span>
-          </div>
-          <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Fat</span>
-            <span className={`${styles.metricValue} tabular-nums`}>
-              {totals.fat}
-              <span className={styles.metricUnit}>g</span>
+            <span className={styles.metricLabel}>Eating Window</span>
+            <span className={styles.metricValue} style={{ fontSize: '0.95rem' }}>
+              {plan.eatingWindow}
             </span>
           </div>
         </div>
       </section>
 
-      <div className={styles.grid2}>
-        {/* Sri Lankan & Global Quick Food Picker */}
-        <Card padding="lg">
-          <div className={styles.rowBetween} style={{ marginBottom: '0.75rem' }}>
-            <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-              Log Food (Sri Lankan &amp; Global)
+      {/* Clean 3-Tab Sub-Navigation Pills */}
+      <div className={styles.pillRow} role="tablist" aria-label="Nutrition sections">
+        {[
+          { id: 'suggestions' as const, label: 'Suggested Meals', icon: Sparkles },
+          { id: 'schedule' as const, label: 'Eating Times & Fasting', icon: Clock },
+          { id: 'quicklog' as const, label: `Quick Log (${todayLogs.length})`, icon: Utensils },
+        ].map(({ id, label, icon: Icon }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(id)}
+              className={styles.modulePill}
+              style={{
+                cursor: 'pointer',
+                background: active ? 'var(--text-primary)' : undefined,
+                color: active ? 'var(--text-inverse)' : undefined,
+                borderColor: active ? 'var(--text-primary)' : undefined,
+              }}
+            >
+              <Icon size={14} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: SUGGESTED MEALS FOR BREAKFAST, LUNCH, DINNER */}
+      {tab === 'suggestions' && (
+        <div className={styles.grid2}>
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.85rem', flexWrap: 'wrap' }}>
+              <div>
+                <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                  Choose Your {mealSlot}
+                </h2>
+                <p className={styles.smallMuted}>
+                  Suggested from your assessment ({plan.goalLabel}) — tap to select &amp; log.
+                </p>
+              </div>
+              <div className={styles.pillRow}>
+                {(['Breakfast', 'Lunch', 'Dinner'] as MealSlot[]).map((slot) => (
+                  <button
+                    key={slot}
+                    type="button"
+                    onClick={() => setMealSlot(slot)}
+                    className={styles.modulePill}
+                    style={{
+                      cursor: 'pointer',
+                      padding: '0.35rem 0.78rem',
+                      fontSize: '0.76rem',
+                      background: mealSlot === slot ? 'var(--volt)' : undefined,
+                      color: mealSlot === slot ? 'var(--volt-ink)' : undefined,
+                      borderColor: mealSlot === slot ? 'var(--volt)' : undefined,
+                    }}
+                  >
+                    {slot}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              {suggestedMeals.map((meal) => {
+                const alreadyLogged = todayLogs.some(
+                  (l) => l.mealLabel === meal.slot && l.foodName === meal.title
+                );
+                const isBest = meal.goals.includes(plan.goalDirection);
+                return (
+                  <div
+                    key={meal.id}
+                    className={styles.rowBetween}
+                    style={{
+                      padding: '0.8rem 0.95rem',
+                      borderRadius: 16,
+                      background: 'var(--bg-card-pure)',
+                      border: '1px solid var(--line-subtle)',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ flex: 1, minWidth: 200 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <strong style={{ fontSize: '0.88rem' }}>{meal.title}</strong>
+                        {isBest && <StatusBadge tone="in_progress">Goal Fit</StatusBadge>}
+                      </div>
+                      <p className={styles.smallMuted} style={{ marginTop: 2 }}>
+                        {meal.itemsSummary}
+                      </p>
+                      <p className={styles.smallMuted} style={{ marginTop: 3 }}>
+                        ~{meal.calories} kcal · P {meal.proteinG}g · C {meal.carbsG}g · F {meal.fatG}g
+                      </p>
+                    </div>
+
+                    <Button
+                      variant={alreadyLogged ? 'secondary' : 'sage'}
+                      size="sm"
+                      loading={savingId === meal.id}
+                      onClick={() => handleSelectSuggested(meal)}
+                    >
+                      {alreadyLogged ? (
+                        <>
+                          <Check size={13} />
+                          <span>Add Again</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={13} />
+                          <span>Select</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* Today's Selected Meal Plan Summary */}
+          <Card padding="lg">
+            <h2 className={styles.sectionTitle} style={{ marginBottom: '0.65rem' }}>
+              Today&apos;s Selected Meals
             </h2>
-          </div>
+            <ProgressBar value={calPct} label={`Daily Target (${totals.calories} / ${plan.dailyCalories} kcal)`} />
 
-          <div className={styles.grid3} style={{ marginBottom: '0.85rem' }}>
-            <Input
-              placeholder="Search rice, dhal, pittu, eggs..."
-              leftIcon={<Search size={15} />}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <Select
-              value={mealLabel}
-              onChange={(e) => setMealLabel(e.target.value)}
-              options={[
-                { value: 'First Meal', label: 'First Meal' },
-                { value: 'Midday Meal', label: 'Midday Meal' },
-                { value: 'Evening Meal', label: 'Evening Meal' },
-                { value: 'Snack', label: 'Snack' },
-              ]}
-            />
-            <Select
-              value={servings}
-              onChange={(e) => setServings(e.target.value)}
-              options={[
-                { value: '0.5', label: '0.5× portion' },
-                { value: '1', label: '1× portion' },
-                { value: '1.5', label: '1.5× portion' },
-                { value: '2', label: '2× portion' },
-              ]}
-            />
-          </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '1rem' }}>
+              {(['Breakfast', 'Lunch', 'Dinner'] as MealSlot[]).map((slot) => {
+                const slotLogs = todayLogs.filter((l) => l.mealLabel === slot);
+                const slotPlan = plan.schedule.find((s) => s.slot === slot);
+                return (
+                  <div
+                    key={slot}
+                    style={{
+                      padding: '0.75rem 0.9rem',
+                      borderRadius: 14,
+                      background: 'var(--bg-card-pure)',
+                      border: '1px solid var(--line-subtle)',
+                    }}
+                  >
+                    <div className={styles.rowBetween}>
+                      <strong style={{ fontSize: '0.86rem' }}>{slot}</strong>
+                      <span className={styles.smallMuted}>{slotPlan?.timeRange}</span>
+                    </div>
+                    {slotLogs.length === 0 ? (
+                      <p className={styles.smallMuted} style={{ marginTop: 4 }}>
+                        Not selected yet · Target ~{slotPlan?.targetCalories} kcal
+                      </p>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
+                        {slotLogs.map((l) => (
+                          <div key={l.id} className={styles.rowBetween} style={{ fontSize: '0.8rem' }}>
+                            <span>
+                              {l.foodName} <span className={styles.smallMuted}>({l.calories} kcal)</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(l.id)}
+                              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                              aria-label="Remove meal"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className={styles.smallMuted} style={{ marginTop: '0.75rem' }}>
+              Calorie and macro figures are practical estimates based on standard portions.
+            </p>
+          </Card>
+        </div>
+      )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', maxHeight: 270, overflowY: 'auto' }}>
-            {filteredFoods.map((food) => (
+      {/* TAB 2: ADAPTIVE EATING TIMES & OPTIONAL SMART FASTING */}
+      {tab === 'schedule' && (
+        <div className={styles.grid2}>
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.75rem' }}>
+              <div>
+                <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                  Your Adaptive Eating Schedule
+                </h2>
+                <p className={styles.smallMuted}>
+                  Built from your wake/sleep rhythm &amp; {plan.goalLabel} goal
+                </p>
+              </div>
+              <StatusBadge tone="in_progress">{plan.eatingWindow}</StatusBadge>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              {plan.schedule.map((item) => (
+                <div
+                  key={item.slot}
+                  style={{
+                    padding: '0.8rem 0.95rem',
+                    borderRadius: 14,
+                    background: 'var(--bg-card-pure)',
+                    border: '1px solid var(--line-subtle)',
+                  }}
+                >
+                  <div className={styles.rowBetween}>
+                    <strong style={{ fontSize: '0.88rem' }}>{item.slot}</strong>
+                    <span
+                      style={{
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        padding: '0.2rem 0.6rem',
+                        borderRadius: 999,
+                        background: 'var(--volt)',
+                        color: 'var(--volt-ink)',
+                      }}
+                    >
+                      {item.timeRange}
+                    </span>
+                  </div>
+                  <p className={styles.smallMuted} style={{ marginTop: 4 }}>
+                    ~{item.targetCalories} kcal · {item.note}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* Optional Smart Fasting */}
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Flame size={16} />
+                <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                  Optional Smart Fasting
+                </h2>
+              </div>
+              <StatusBadge tone={fastStartedAt ? 'in_progress' : 'upcoming'}>
+                {fastStartedAt ? 'Active' : 'Optional'}
+              </StatusBadge>
+            </div>
+
+            {!plan.fastingAllowed ? (
               <div
-                key={food.name}
-                className={styles.rowBetween}
                 style={{
-                  padding: '0.55rem 0.8rem',
-                  borderRadius: 12,
-                  background: 'var(--bg-card-pure)',
-                  border: '1px solid var(--line-subtle)',
+                  display: 'flex',
+                  gap: 10,
+                  padding: '0.9rem 1rem',
+                  borderRadius: 14,
+                  background: 'var(--state-warning-bg)',
+                  color: 'var(--state-warning)',
+                  fontSize: '0.82rem',
+                  lineHeight: 1.55,
                 }}
               >
-                <div>
-                  <strong style={{ fontSize: '0.84rem' }}>{food.name}</strong>
-                  <div className={styles.smallMuted}>
-                    {food.portion} · ~{food.calories} kcal · P {food.proteinG}g · C {food.carbsG}g
-                  </div>
-                </div>
-                <Button
-                  variant="sage"
-                  size="sm"
-                  disabled={saving}
-                  onClick={() => handleQuickLog(food)}
-                >
-                  <Plus size={13} />
-                  <span>Add</span>
-                </Button>
+                <AlertTriangle size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{plan.fastingBlockedReason}</span>
               </div>
-            ))}
-          </div>
-          <p className={styles.smallMuted} style={{ marginTop: '0.6rem' }}>
-            Values are practical estimates and vary by home preparation and portion size.
-          </p>
-        </Card>
+            ) : (
+              <div className={styles.stack} style={{ gap: '0.9rem' }}>
+                <p className={styles.muted}>
+                  Fasting is always optional in BODYFLOW.{' '}
+                  {plan.goalDirection === 'gain'
+                    ? 'For weight gain / muscle building, regular meals without fasting are usually recommended.'
+                    : `Based on your profile, a gentle ${plan.recommendedFasting === 'off' ? '12:12' : plan.recommendedFasting} overnight window is a comfortable option.`}
+                </p>
 
-        {/* Today's Logged Meals */}
-        <Card padding="lg">
-          <div className={styles.rowBetween} style={{ marginBottom: '0.75rem' }}>
-            <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-              Today&apos;s Meal Log
+                <div className={styles.pillRow}>
+                  {(['off', '12:12', '14:10', '16:8'] as FastingProtocol[]).map((proto) => (
+                    <button
+                      key={proto}
+                      type="button"
+                      onClick={() => updateFasting(proto, proto === 'off' ? null : fastStartedAt)}
+                      className={styles.modulePill}
+                      style={{
+                        cursor: 'pointer',
+                        background: fastingProtocol === proto ? 'var(--text-primary)' : undefined,
+                        color: fastingProtocol === proto ? 'var(--text-inverse)' : undefined,
+                        borderColor: fastingProtocol === proto ? 'var(--text-primary)' : undefined,
+                      }}
+                    >
+                      {proto === 'off' ? 'Off (Regular Meals)' : `${proto} Window`}
+                    </button>
+                  ))}
+                </div>
+
+                {fastingProtocol !== 'off' && (
+                  <div
+                    style={{
+                      padding: '0.9rem 1rem',
+                      borderRadius: 16,
+                      background: 'var(--bg-card-pure)',
+                      border: '1px solid var(--line-subtle)',
+                    }}
+                  >
+                    <ProgressBar
+                      value={fastPct}
+                      label={
+                        fastStartedAt
+                          ? `${elapsedHours.toFixed(1)}h / ${fastTargetHours}h elapsed`
+                          : `Ready for ${fastTargetHours}h overnight fast`
+                      }
+                    />
+                    <div className={styles.actionsRow}>
+                      {!fastStartedAt ? (
+                        <Button
+                          variant="sage"
+                          size="sm"
+                          onClick={() => updateFasting(fastingProtocol, Date.now())}
+                        >
+                          Start Fasting Window
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => updateFasting(fastingProtocol, null)}
+                        >
+                          End Fast
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* TAB 3: QUICK INDIVIDUAL FOOD LOG */}
+      {tab === 'quicklog' && (
+        <div className={styles.grid2}>
+          <Card padding="lg">
+            <h2 className={styles.sectionTitle} style={{ marginBottom: '0.75rem' }}>
+              Individual Food Catalogue
             </h2>
-            <span className={styles.smallMuted}>{todayLogs.length} items</span>
-          </div>
+            <div className={styles.grid3} style={{ marginBottom: '0.85rem' }}>
+              <Input
+                placeholder="Search rice, dhal, pittu, eggs..."
+                leftIcon={<Search size={15} />}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <Select
+                value={mealLabel}
+                onChange={(e) => setMealLabel(e.target.value as MealSlot | 'Snack')}
+                options={[
+                  { value: 'Breakfast', label: 'Breakfast' },
+                  { value: 'Lunch', label: 'Lunch' },
+                  { value: 'Dinner', label: 'Dinner' },
+                  { value: 'Snack', label: 'Snack' },
+                ]}
+              />
+              <Select
+                value={servings}
+                onChange={(e) => setServings(e.target.value)}
+                options={[
+                  { value: '0.5', label: '0.5× portion' },
+                  { value: '1', label: '1× portion' },
+                  { value: '1.5', label: '1.5× portion' },
+                  { value: '2', label: '2× portion' },
+                ]}
+              />
+            </div>
 
-          {loading ? (
-            <p className={styles.muted}>Loading meal log...</p>
-          ) : todayLogs.length === 0 ? (
-            <p className={styles.muted}>
-              No meals logged today. Tap <strong>Add</strong> on any Sri Lankan or international
-              food item to start tracking your daily balance.
-            </p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: 300, overflowY: 'auto' }}>
-              {todayLogs.map((log) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', maxHeight: 260, overflowY: 'auto' }}>
+              {filteredFoods.map((food) => (
                 <div
-                  key={log.id}
+                  key={food.name}
                   className={styles.rowBetween}
                   style={{
-                    padding: '0.6rem 0.85rem',
+                    padding: '0.55rem 0.8rem',
                     borderRadius: 12,
                     background: 'var(--bg-card-pure)',
                     border: '1px solid var(--line-subtle)',
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Utensils size={13} />
-                      <strong style={{ fontSize: '0.84rem' }}>{log.foodName}</strong>
-                    </div>
+                    <strong style={{ fontSize: '0.84rem' }}>{food.name}</strong>
                     <div className={styles.smallMuted}>
-                      {log.mealLabel} · {log.servings}× ({log.portionLabel}) · {log.calories} kcal
+                      {food.portion} · ~{food.calories} kcal · P {food.proteinG}g · C {food.carbsG}g
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(log.id)}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-                    aria-label="Delete meal"
+                  <Button
+                    variant="sage"
+                    size="sm"
+                    disabled={savingId === food.name}
+                    onClick={() => handleQuickLog(food)}
                   >
-                    <Trash2 size={14} />
-                  </button>
+                    <Plus size={13} />
+                    <span>Add</span>
+                  </Button>
                 </div>
               ))}
             </div>
-          )}
-        </Card>
-      </div>
+          </Card>
+
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.75rem' }}>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                Today&apos;s Logged Items
+              </h2>
+              <span className={styles.smallMuted}>{todayLogs.length} items</span>
+            </div>
+
+            {loading ? (
+              <p className={styles.muted}>Loading meal log...</p>
+            ) : todayLogs.length === 0 ? (
+              <p className={styles.muted}>
+                No meals logged today yet. Pick a suggested Breakfast, Lunch, or Dinner, or add
+                individual items on the left.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: 290, overflowY: 'auto' }}>
+                {todayLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className={styles.rowBetween}
+                    style={{
+                      padding: '0.6rem 0.85rem',
+                      borderRadius: 12,
+                      background: 'var(--bg-card-pure)',
+                      border: '1px solid var(--line-subtle)',
+                    }}
+                  >
+                    <div>
+                      <strong style={{ fontSize: '0.84rem' }}>{log.foodName}</strong>
+                      <div className={styles.smallMuted}>
+                        {log.mealLabel} · {log.calories} kcal · P {log.proteinG}g
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(log.id)}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                      aria-label="Delete meal"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
