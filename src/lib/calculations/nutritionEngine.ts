@@ -64,6 +64,13 @@ function getAgeYears(dob?: string | null): number | null {
   return Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
 }
 
+export function hasHealthTextEntry(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const cleaned = value.trim().toLowerCase();
+  if (!cleaned) return false;
+  return !/^(none|no|n\/a|na|nil|nothing|nope|-+|—+)$/.test(cleaned);
+}
+
 export function buildNutritionPlan(
   profile: UserProfile | null,
   assessment: BodyAssessment | null,
@@ -187,8 +194,8 @@ export function buildNutritionPlan(
     fastingBlockedReason =
       'Fasting is not recommended during pregnancy or breastfeeding without medical guidance.';
   } else if (
-    (typeof s6.medicalConditions === 'string' && s6.medicalConditions.trim().length > 0) ||
-    (typeof s6.medications === 'string' && s6.medications.trim().length > 0)
+    hasHealthTextEntry(s6.medicalConditions) ||
+    hasHealthTextEntry(s6.medications)
   ) {
     fastingAllowed = false;
     fastingBlockedReason =

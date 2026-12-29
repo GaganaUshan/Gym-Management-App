@@ -12,6 +12,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { getAssessment, saveAssessmentProgress } from '@/services/bodyflowService';
 import { validateWeightGoalSafety } from '@/lib/calculations/bodyMetrics';
+import { hasHealthTextEntry } from '@/lib/calculations/nutritionEngine';
 import { Button, Card, Input, ProgressBar, Select, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
 
@@ -32,6 +33,7 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
+  const [saveError, setSaveError] = useState('');
 
   // Stage 1 — Personal
   const [fullName, setFullName] = useState('');
@@ -163,14 +165,15 @@ export default function OnboardingPage() {
   const needsGuidance = Boolean(
     eatingDisorderConcern ||
       pregnantOrBreastfeeding ||
-      medicalConditions.trim() ||
-      medications.trim()
+      hasHealthTextEntry(medicalConditions) ||
+      hasHealthTextEntry(medications)
   );
 
   const persist = async (nextStage: number, complete = false) => {
     if (!firebaseUser) return;
     setSaving(true);
     setStatusMsg('');
+    setSaveError('');
     try {
       await saveAssessmentProgress(
         firebaseUser.uid,
@@ -254,6 +257,9 @@ export default function OnboardingPage() {
         setStatusMsg('Progress saved');
         setTimeout(() => setStatusMsg(''), 2000);
       }
+    } catch (err) {
+      console.error('Failed to save assessment:', err);
+      setSaveError('Could not save assessment. Please check your connection and try again.');
     } finally {
       setSaving(false);
     }
@@ -588,9 +594,9 @@ export default function OnboardingPage() {
               guidance is recommended. BODYFLOW does not diagnose or treat medical conditions.
             </p>
             <div className={styles.grid3}>
-              <Input label="Relevant medical conditions" placeholder="Optional" value={medicalConditions} onChange={(e) => setMedicalConditions(e.target.value)} />
-              <Input label="Medications affecting nutrition/weight" placeholder="Optional" value={medications} onChange={(e) => setMedications(e.target.value)} />
-              <Input label="Digestive sensitivities" placeholder="Optional" value={digestiveIssues} onChange={(e) => setDigestiveIssues(e.target.value)} />
+              <Input label="Relevant medical conditions" placeholder="Leave blank if none" value={medicalConditions} onChange={(e) => setMedicalConditions(e.target.value)} />
+              <Input label="Medications affecting nutrition/weight" placeholder="Leave blank if none" value={medications} onChange={(e) => setMedications(e.target.value)} />
+              <Input label="Digestive sensitivities" placeholder="Leave blank if none" value={digestiveIssues} onChange={(e) => setDigestiveIssues(e.target.value)} />
             </div>
 
             <div className={styles.pillRow}>
@@ -636,7 +642,13 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        <div style={{ marginTop: '1.25rem' }}>
+        {saveError && (
+          <p style={{ color: 'var(--state-danger)', fontSize: '0.82rem', marginTop: '0.75rem' }}>
+            {saveError}
+          </p>
+        )}
+
+        <div style={{ marginTop: '1rem' }}>
           <ProgressBar value={pct} label={`Stage 0${stage} / 06`} />
         </div>
 
