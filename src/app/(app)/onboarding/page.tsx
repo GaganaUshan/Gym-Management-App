@@ -13,7 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { getAssessment, getGoals, saveAssessmentProgress } from '@/services/bodyflowService';
 import { validateWeightGoalSafety } from '@/lib/calculations/bodyMetrics';
 import { hasHealthTextEntry } from '@/lib/calculations/nutritionEngine';
-import { Button, Card, Input, ProgressBar, Select, StatusBadge } from '@/components/ui';
+import { Button, Card, Input, ProgressBar, Select } from '@/components/ui';
 import styles from '../appPages.module.css';
 
 const STAGE_TITLES = [
@@ -254,9 +254,9 @@ export default function OnboardingPage() {
         }
       );
 
-      await refreshProfile();
+      await refreshProfile().catch(() => {});
       if (complete) {
-        const existingGoals = await getGoals(firebaseUser.uid);
+        const existingGoals = await getGoals(firebaseUser.uid).catch(() => []);
         router.push(existingGoals.length > 0 ? '/journey' : '/goals');
       } else {
         setStage(nextStage);
@@ -290,7 +290,7 @@ export default function OnboardingPage() {
           <h1 className={styles.pageTitle}>{STAGE_TITLES[stage - 1]}</h1>
         </div>
 
-        <div className={styles.metricsStrip}>
+        <div className={styles.metricsStrip} style={{ alignItems: 'center' }}>
           <div className={styles.metricItem}>
             <span className={styles.metricLabel}>Progress</span>
             <span className={`${styles.metricValue} tabular-nums`}>
@@ -298,10 +298,16 @@ export default function OnboardingPage() {
               <span className={styles.metricUnit}>%</span>
             </span>
           </div>
-          <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Mode</span>
-            <StatusBadge tone="in_progress">{statusMsg || 'Auto-Save'}</StatusBadge>
-          </div>
+          <Button
+            type="button"
+            variant="sage"
+            size="sm"
+            loading={saving}
+            onClick={() => persist(stage, true)}
+          >
+            <CheckCircle2 size={14} />
+            <span>{statusMsg || 'Save & Complete'}</span>
+          </Button>
         </div>
       </section>
 
@@ -658,9 +664,10 @@ export default function OnboardingPage() {
           <ProgressBar value={pct} label={`Stage 0${stage} / 06`} />
         </div>
 
-        <div className={styles.rowBetween} style={{ marginTop: '1rem', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div className={styles.rowBetween} style={{ marginTop: '1rem', flexWrap: 'wrap', gap: '0.6rem' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <Button
+              type="button"
               variant="secondary"
               size="sm"
               disabled={stage === 1 || saving}
@@ -670,27 +677,54 @@ export default function OnboardingPage() {
               <span>Previous</span>
             </Button>
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               loading={saving}
               onClick={() => persist(stage, false)}
             >
               <Save size={14} />
-              <span>Save &amp; Resume Later</span>
+              <span>Save Draft</span>
             </Button>
           </div>
 
-          {stage < 6 ? (
-            <Button variant="primary" size="sm" loading={saving} onClick={() => persist(stage + 1, false)}>
-              <span>Save &amp; Next</span>
-              <ArrowRight size={14} />
-            </Button>
-          ) : (
-            <Button variant="sage" size="sm" loading={saving} onClick={() => persist(6, true)}>
-              <CheckCircle2 size={15} />
-              <span>Complete Assessment</span>
-            </Button>
-          )}
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {stage < 6 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={saving}
+                onClick={() => persist(stage, true)}
+              >
+                <CheckCircle2 size={14} />
+                <span>Skip Rest &amp; Complete</span>
+              </Button>
+            )}
+            {stage < 6 ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={saving}
+                onClick={() => persist(stage + 1, false)}
+              >
+                <span>Save &amp; Next</span>
+                <ArrowRight size={14} />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="sage"
+                size="sm"
+                loading={saving}
+                onClick={() => persist(6, true)}
+              >
+                <CheckCircle2 size={15} />
+                <span>Complete &amp; Save</span>
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
     </div>
