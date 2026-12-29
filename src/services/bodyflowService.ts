@@ -18,6 +18,7 @@ import type {
   GoalStatus,
   JourneyStageKey,
   MealLog,
+  WeeklyReview,
   WorkoutLog,
 } from '@/lib/types/database';
 
@@ -127,6 +128,7 @@ export async function updateGoalStatus(
     status,
     updatedAt: new Date().toISOString(),
   });
+  await setJourneyStageStatus(userId, 'goal_configuration', 'completed', 100);
 }
 
 export async function deleteGoal(userId: string, goalId: string): Promise<void> {
@@ -217,4 +219,25 @@ export async function addWorkoutLog(
 export async function deleteWorkoutLog(userId: string, logId: string): Promise<void> {
   if (!db) return;
   await deleteDoc(doc(db, 'users', userId, 'workout_logs', logId));
+}
+
+/* ---------------- Weekly Reviews ---------------- */
+export async function getWeeklyReviews(userId: string): Promise<WeeklyReview[]> {
+  if (!db) return [];
+  const q = query(collection(db, 'users', userId, 'weekly_reviews'), orderBy('createdAt', 'desc'));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<WeeklyReview, 'id'>) }));
+}
+
+export async function addWeeklyReview(
+  userId: string,
+  input: Omit<WeeklyReview, 'id' | 'userId' | 'createdAt'>
+): Promise<WeeklyReview> {
+  const now = new Date().toISOString();
+  const payload = { ...input, userId, createdAt: now };
+  if (!db) return { id: `local-${Date.now()}`, ...payload };
+  const ref = await addDoc(collection(db, 'users', userId, 'weekly_reviews'), payload);
+  await setJourneyStageStatus(userId, 'weekly_review', 'completed', 100);
+  await setJourneyStageStatus(userId, 'continuous_improvement', 'in_progress', 75);
+  return { id: ref.id, ...payload };
 }

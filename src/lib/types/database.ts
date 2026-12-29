@@ -178,10 +178,10 @@ export const INITIAL_JOURNEY_STAGES: Omit<BodyJourneyStage, 'updatedAt'>[] = [
     stageKey: 'nutrition_analysis',
     stageNumber: 3,
     title: 'Nutrition Analysis',
-    description: 'Prepare your nutritional profile, food preferences, and Sri Lankan & global meal foundations.',
+    description: 'Calculated daily calorie & macro targets, dietary preferences, and Sri Lankan & global meal foundations.',
     status: 'upcoming',
     completionPct: 0,
-    phaseAvailable: false,
+    phaseAvailable: true,
     unlockedAt: null,
     completedAt: null,
   },
@@ -189,10 +189,10 @@ export const INITIAL_JOURNEY_STAGES: Omit<BodyJourneyStage, 'updatedAt'>[] = [
     stageKey: 'personal_plan_generation',
     stageNumber: 4,
     title: 'Personal Plan Generation',
-    description: 'Assemble an adaptive eating schedule and balanced activity framework.',
+    description: 'Automatically generated eating window, weekly training split, hydration, and sleep plan from your assessment.',
     status: 'upcoming',
     completionPct: 0,
-    phaseAvailable: false,
+    phaseAvailable: true,
     unlockedAt: null,
     completedAt: null,
   },
@@ -200,10 +200,10 @@ export const INITIAL_JOURNEY_STAGES: Omit<BodyJourneyStage, 'updatedAt'>[] = [
     stageKey: 'daily_execution',
     stageNumber: 5,
     title: 'Daily Execution',
-    description: 'Track daily actions, hydration, meals, and movement with calm consistency.',
+    description: 'Track daily meals, hydration, and movement sessions with calm consistency.',
     status: 'upcoming',
     completionPct: 0,
-    phaseAvailable: false,
+    phaseAvailable: true,
     unlockedAt: null,
     completedAt: null,
   },
@@ -211,10 +211,10 @@ export const INITIAL_JOURNEY_STAGES: Omit<BodyJourneyStage, 'updatedAt'>[] = [
     stageKey: 'weekly_review',
     stageNumber: 6,
     title: 'Weekly Review',
-    description: 'Reflect on weekly trends, measurements, energy levels, and habit patterns.',
+    description: 'Review your 7-day nutrition, movement, measurements, and log a quick weekly reflection.',
     status: 'upcoming',
     completionPct: 0,
-    phaseAvailable: false,
+    phaseAvailable: true,
     unlockedAt: null,
     completedAt: null,
   },
@@ -222,11 +222,21 @@ export const INITIAL_JOURNEY_STAGES: Omit<BodyJourneyStage, 'updatedAt'>[] = [
     stageKey: 'continuous_improvement',
     stageNumber: 7,
     title: 'Continuous Improvement',
-    description: 'Refine your journey as your body, goals, and lifestyle evolve over time.',
+    description: 'Adaptive next-week recommendations and plan recalibration as your body and goals evolve.',
     status: 'upcoming',
     completionPct: 0,
-    phaseAvailable: false,
+    phaseAvailable: true,
     unlockedAt: null,
     completedAt: null,
   },
 ];
+
+export interface WeeklyReview {
+  id: string;
+  userId: string;
+  weekOf: string; // YYYY-MM-DD
+  energyLevel: 'low' | 'steady' | 'high';
+  adherence: 'needs_reset' | 'consistent' | 'strong';
+  notes: string;
+  createdAt: string;
+}

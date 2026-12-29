@@ -56,6 +56,9 @@ service cloud.firestore {
       match /workout_logs/{docId} {
         allow read, write: if isOwner(userId);
       }
+      match /weekly_reviews/{docId} {
+        allow read, write: if isOwner(userId);
+      }
       match /push_subscriptions/{docId} {
         allow read, write: if isOwner(userId);
       }

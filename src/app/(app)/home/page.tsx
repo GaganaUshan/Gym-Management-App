@@ -10,13 +10,15 @@ import {
   Activity,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { getJourneyStages } from '@/services/userService';
 import {
+  getAssessment,
   getGoals,
   getMealLogs,
   getMeasurements,
+  getWeeklyReviews,
   getWorkoutLogs,
 } from '@/services/bodyflowService';
+import { computeLiveJourneyStages } from '@/lib/calculations/journeyEngine';
 import type {
   BodyJourneyStage,
   BodyMeasurement,
@@ -40,23 +42,32 @@ export default function HomeDashboardPage() {
   useEffect(() => {
     if (!firebaseUser) return;
     Promise.all([
-      getJourneyStages(firebaseUser.uid),
+      getAssessment(firebaseUser.uid),
       getGoals(firebaseUser.uid),
       getMeasurements(firebaseUser.uid),
       getMealLogs(firebaseUser.uid),
       getWorkoutLogs(firebaseUser.uid),
+      getWeeklyReviews(firebaseUser.uid),
     ])
-      .then(([loadedStages, loadedGoals, loadedMeas, loadedMeals, loadedWorkouts]) => {
-        setStages(loadedStages);
+      .then(([loadedAssessment, loadedGoals, loadedMeas, loadedMeals, loadedWorkouts, loadedReviews]) => {
+        const liveStages = computeLiveJourneyStages({
+          profile,
+          assessment: loadedAssessment,
+          goals: loadedGoals,
+          meals: loadedMeals,
+          workouts: loadedWorkouts,
+          reviews: loadedReviews,
+        });
+        setStages(liveStages);
         setGoals(loadedGoals);
         setMeasurements(loadedMeas);
         setMeals(loadedMeals);
         setWorkouts(loadedWorkouts);
-        const current = loadedStages.find((s) => s.status === 'in_progress') || loadedStages[0];
+        const current = liveStages.find((s) => s.status === 'in_progress') || liveStages[0];
         if (current) setSelectedStage(current.stageNumber);
       })
       .finally(() => setLoading(false));
-  }, [firebaseUser]);
+  }, [firebaseUser, profile]);
 
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
