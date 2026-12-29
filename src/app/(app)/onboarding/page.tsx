@@ -10,7 +10,7 @@ import {
   Save,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { getAssessment, saveAssessmentProgress } from '@/services/bodyflowService';
+import { getAssessment, getGoals, saveAssessmentProgress } from '@/services/bodyflowService';
 import { validateWeightGoalSafety } from '@/lib/calculations/bodyMetrics';
 import { hasHealthTextEntry } from '@/lib/calculations/nutritionEngine';
 import { Button, Card, Input, ProgressBar, Select, StatusBadge } from '@/components/ui';
@@ -103,7 +103,12 @@ export default function OnboardingPage() {
           if (profile.unitSystem) setUnitSystem(profile.unitSystem);
         }
         if (saved) {
-          if (saved.currentStage) setStage(saved.currentStage);
+          // If already completed, open at Stage 01 for easy editing; otherwise resume where left off
+          if (saved.currentStage && !saved.isCompleted) {
+            setStage(saved.currentStage);
+          } else {
+            setStage(1);
+          }
           const s2 = saved.stage2BodyCharacteristics as Record<string, string> | undefined;
           if (s2) {
             if (s2.bodyBuild) setBodyBuild(s2.bodyBuild);
@@ -251,7 +256,8 @@ export default function OnboardingPage() {
 
       await refreshProfile();
       if (complete) {
-        router.push('/goals');
+        const existingGoals = await getGoals(firebaseUser.uid);
+        router.push(existingGoals.length > 0 ? '/journey' : '/goals');
       } else {
         setStage(nextStage);
         setStatusMsg('Progress saved');

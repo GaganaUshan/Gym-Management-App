@@ -206,18 +206,43 @@ export default function HomeDashboardPage() {
                 />
 
                 <div className={styles.actionsRow}>
-                  <Link href="/onboarding">
-                    <Button variant="primary" size="sm">
-                      <ClipboardList size={14} />
-                      <span>
-                        {profile?.onboardingCompleted ? 'Update Assessment' : 'Start Assessment'}
-                      </span>
-                    </Button>
-                  </Link>
-                  <Link href="/goals">
+                  {focusedStage.stageNumber === 1 && (
+                    <Link href="/onboarding">
+                      <Button variant="primary" size="sm">
+                        <ClipboardList size={14} />
+                        <span>
+                          {profile?.onboardingCompleted ? 'Update Assessment' : 'Start Assessment'}
+                        </span>
+                      </Button>
+                    </Link>
+                  )}
+                  {focusedStage.stageNumber === 2 && (
+                    <Link href="/goals">
+                      <Button variant="primary" size="sm">
+                        <Target size={14} />
+                        <span>Manage Goals</span>
+                      </Button>
+                    </Link>
+                  )}
+                  {focusedStage.stageNumber === 3 && (
+                    <Link href="/nutrition">
+                      <Button variant="primary" size="sm">
+                        <Utensils size={14} />
+                        <span>Open Nutrition &amp; Meals</span>
+                      </Button>
+                    </Link>
+                  )}
+                  {focusedStage.stageNumber >= 4 && (
+                    <Link href="/journey">
+                      <Button variant="primary" size="sm">
+                        <ArrowRight size={14} />
+                        <span>Open {focusedStage.title}</span>
+                      </Button>
+                    </Link>
+                  )}
+                  <Link href="/journey">
                     <Button variant="secondary" size="sm">
-                      <Target size={14} />
-                      <span>Manage Goals</span>
+                      <span>View Full Journey</span>
                     </Button>
                   </Link>
                 </div>
