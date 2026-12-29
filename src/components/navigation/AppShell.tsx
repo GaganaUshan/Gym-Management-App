@@ -22,6 +22,7 @@ import {
 import { BodyflowMark, CentraqubeBadge } from '@/components/brand/Brand';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { getAvatarById } from '@/lib/avatars';
 import styles from './AppShell.module.css';
 
 const TOP_PILLS = [
@@ -53,7 +54,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, avatarId } = useTheme();
+  const selectedAvatar = getAvatarById(avatarId);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // Close mobile sheet on route change
@@ -111,7 +113,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               title="Profile & Settings"
             >
               <span className={styles.avatarHex}>
-                {(profile?.fullName || 'B').charAt(0).toUpperCase()}
+                {selectedAvatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={selectedAvatar.image}
+                    alt={selectedAvatar.name}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }}
+                  />
+                ) : (
+                  (profile?.fullName || 'B').charAt(0).toUpperCase()
+                )}
               </span>
               <span className={styles.profileName}>
                 {(profile?.fullName || 'Member').split(' ')[0]}

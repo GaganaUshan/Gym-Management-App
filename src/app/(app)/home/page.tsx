@@ -10,6 +10,8 @@ import {
   Activity,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
+import { getAvatarById } from '@/lib/avatars';
 import { getUserPreferences } from '@/services/userService';
 import {
   getAssessment,
@@ -32,6 +34,8 @@ import styles from '../appPages.module.css';
 
 export default function HomeDashboardPage() {
   const { firebaseUser, profile } = useAuth();
+  const { avatarId, setAvatarId } = useTheme();
+  const selectedAvatar = getAvatarById(avatarId);
   const [stages, setStages] = useState<BodyJourneyStage[]>([]);
   const [goals, setGoals] = useState<FitnessGoal[]>([]);
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
@@ -52,6 +56,9 @@ export default function HomeDashboardPage() {
       getUserPreferences(firebaseUser.uid),
     ])
       .then(([loadedAssessment, loadedGoals, loadedMeas, loadedMeals, loadedWorkouts, loadedReviews, prefs]) => {
+        if (prefs?.motivationAvatarId !== undefined) {
+          setAvatarId(prefs.motivationAvatarId || null);
+        }
         const liveStages = computeLiveJourneyStages({
           profile,
           assessment: loadedAssessment,
@@ -70,7 +77,7 @@ export default function HomeDashboardPage() {
         if (current) setSelectedStage(current.stageNumber);
       })
       .finally(() => setLoading(false));
-  }, [firebaseUser, profile]);
+  }, [firebaseUser, profile, setAvatarId]);
 
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
@@ -99,12 +106,28 @@ export default function HomeDashboardPage() {
       {/* Minimalist Inline Telemetry Bar */}
       <section className={styles.telemetryBar}>
         <div className={styles.identityPill}>
-          <span className={styles.identityHex}>{fullName.charAt(0).toUpperCase()}</span>
+          <span className={styles.identityHex}>
+            {selectedAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={selectedAvatar.image}
+                alt={selectedAvatar.name}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }}
+              />
+            ) : (
+              fullName.charAt(0).toUpperCase()
+            )}
+          </span>
           <div>
             <span className={styles.dateLabel} style={{ marginBottom: 0 }}>
-              {formattedDate}
+              {selectedAvatar ? `${selectedAvatar.name} · ${formattedDate}` : formattedDate}
             </span>
             <h1 style={{ fontSize: '1.05rem', fontWeight: 700 }}>{fullName}</h1>
+            {selectedAvatar && (
+              <span className={styles.smallMuted} style={{ fontSize: '0.7rem' }}>
+                {selectedAvatar.motto}
+              </span>
+            )}
           </div>
         </div>
 

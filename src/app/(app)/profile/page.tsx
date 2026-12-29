@@ -11,12 +11,14 @@ import {
   Moon,
   Palette,
   Shield,
+  Sparkles,
   Sun,
   User,
 } from 'lucide-react';
 import { updateProfile } from 'firebase/auth';
 import { useAuth } from '@/context/AuthContext';
 import { ACCENT_OPTIONS, useTheme } from '@/context/ThemeContext';
+import { AVATAR_CATALOGUE } from '@/lib/avatars';
 import {
   exportUserData,
   getUserPreferences,
@@ -29,8 +31,18 @@ import styles from '../appPages.module.css';
 
 export default function ProfilePage() {
   const { firebaseUser, profile, logout, refreshProfile } = useAuth();
-  const { theme, accent, reducedMotion, setTheme, setAccent, setReducedMotion } = useTheme();
+  const {
+    theme,
+    accent,
+    reducedMotion,
+    avatarId,
+    setTheme,
+    setAccent,
+    setReducedMotion,
+    setAvatarId,
+  } = useTheme();
   const router = useRouter();
+  const [avatarFilter, setAvatarFilter] = useState<'all' | 'male' | 'female'>('male');
 
   const [fullName, setFullName] = useState(profile?.fullName || '');
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile?.unitSystem || 'metric');
@@ -62,13 +74,21 @@ export default function ProfilePage() {
       if (prefs.unitSystem) setUnitSystem(prefs.unitSystem);
       if (prefs.themeMode) setTheme(prefs.themeMode);
       if (prefs.accentPreset) setAccent(prefs.accentPreset);
+      if (prefs.motivationAvatarId !== undefined) setAvatarId(prefs.motivationAvatarId || null);
       if (typeof prefs.reducedMotion === 'boolean') setReducedMotion(prefs.reducedMotion);
       if (prefs.dailyCalorieTarget) setDailyCalorieTarget(String(prefs.dailyCalorieTarget));
       if (prefs.weeklyActivityTargetMin)
         setWeeklyActivityTargetMin(String(prefs.weeklyActivityTargetMin));
       if (prefs.notifications) setNotifications(prefs.notifications);
     });
-  }, [firebaseUser, setTheme, setAccent, setReducedMotion]);
+  }, [firebaseUser, setTheme, setAccent, setReducedMotion, setAvatarId]);
+
+  const handleAvatarPick = (nextId: string | null) => {
+    setAvatarId(nextId);
+    if (firebaseUser) {
+      updateUserPreferences(firebaseUser.uid, { motivationAvatarId: nextId }).catch(() => {});
+    }
+  };
 
   const handleThemePick = (next: ThemeMode) => {
     setTheme(next);
@@ -108,6 +128,7 @@ export default function ProfilePage() {
           unitSystem,
           themeMode: theme,
           accentPreset: accent,
+          motivationAvatarId: avatarId,
           reducedMotion,
           dailyCalorieTarget: dailyCalorieTarget ? Number(dailyCalorieTarget) : null,
           weeklyActivityTargetMin: weeklyActivityTargetMin ? Number(weeklyActivityTargetMin) : null,
@@ -150,6 +171,138 @@ export default function ProfilePage() {
           {profile?.authProvider === 'google' ? 'Google Account' : 'Email Account'}
         </StatusBadge>
       </section>
+
+      {/* Motivation Icon / Character Selector */}
+      <Card padding="lg">
+        <div className={styles.rowBetween} style={{ marginBottom: '0.85rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Sparkles size={16} />
+            <div>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                Motivation Icon
+              </h2>
+              <p className={styles.smallMuted}>
+                Pick a character avatar for your profile badge and Overview motivation banner.
+              </p>
+            </div>
+          </div>
+
+          <div className={styles.pillRow}>
+            {(['male', 'female', 'all'] as const).map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setAvatarFilter(g)}
+                className={styles.modulePill}
+                style={{
+                  cursor: 'pointer',
+                  padding: '0.32rem 0.75rem',
+                  fontSize: '0.74rem',
+                  textTransform: 'capitalize',
+                  background: avatarFilter === g ? 'var(--text-primary)' : undefined,
+                  color: avatarFilter === g ? 'var(--text-inverse)' : undefined,
+                  borderColor: avatarFilter === g ? 'var(--text-primary)' : undefined,
+                }}
+              >
+                {g}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => handleAvatarPick(null)}
+              className={styles.modulePill}
+              style={{
+                cursor: 'pointer',
+                padding: '0.32rem 0.75rem',
+                fontSize: '0.74rem',
+                background: !avatarId ? 'var(--volt)' : undefined,
+                color: !avatarId ? 'var(--volt-ink)' : undefined,
+                borderColor: !avatarId ? 'var(--volt)' : undefined,
+              }}
+            >
+              Default Initials
+            </button>
+          </div>
+        </div>
+
+        {(() => {
+          const filtered = AVATAR_CATALOGUE.filter(
+            (a) => avatarFilter === 'all' || a.gender === avatarFilter
+          );
+          if (filtered.length === 0) {
+            return (
+              <p className={styles.muted}>
+                Female character icons are ready to be added — send them whenever you&apos;re ready!
+              </p>
+            );
+          }
+          return (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                gap: '0.75rem',
+              }}
+            >
+              {filtered.map((item) => {
+                const active = avatarId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleAvatarPick(item.id)}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      textAlign: 'center',
+                      gap: '0.45rem',
+                      padding: '0.85rem 0.75rem',
+                      borderRadius: 18,
+                      background: 'var(--bg-card-pure)',
+                      border: active ? '2px solid var(--text-primary)' : '1px solid var(--line-subtle)',
+                      boxShadow: active ? '0 0 0 3px var(--volt-soft)' : 'none',
+                      cursor: 'pointer',
+                      color: 'var(--text-primary)',
+                      transition: 'transform 160ms ease, box-shadow 160ms ease',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 78,
+                        height: 78,
+                        borderRadius: 18,
+                        overflow: 'hidden',
+                        background: 'var(--bg-surface)',
+                        border: active ? '2px solid var(--volt)' : '1px solid var(--line-subtle)',
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: 'top',
+                        }}
+                      />
+                    </div>
+                    <strong style={{ fontSize: '0.86rem' }}>{item.name}</strong>
+                    <span className={styles.smallMuted} style={{ fontSize: '0.7rem' }}>
+                      {item.series}
+                    </span>
+                    <span className={styles.smallMuted} style={{ fontSize: '0.7rem', lineHeight: 1.35 }}>
+                      &ldquo;{item.motto}&rdquo;
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
+      </Card>
 
       <div className={styles.grid2}>
         {/* Appearance & Theme Customization */}

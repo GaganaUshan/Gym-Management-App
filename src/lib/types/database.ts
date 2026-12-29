@@ -53,6 +53,7 @@ export interface UserPreferences {
   bodyModelVariant: BodyModelVariant;
   themeMode?: ThemeMode;
   accentPreset?: AccentPreset;
+  motivationAvatarId?: string | null;
   reducedMotion?: boolean;
   dailyCalorieTarget?: number | null;
   weeklyActivityTargetMin?: number | null;

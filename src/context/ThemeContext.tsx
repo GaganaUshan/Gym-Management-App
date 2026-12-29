@@ -16,10 +16,12 @@ interface ThemeContextValue {
   theme: ThemeMode;
   accent: AccentPreset;
   reducedMotion: boolean;
+  avatarId: string | null;
   setTheme: (next: ThemeMode) => void;
   toggleTheme: () => void;
   setAccent: (next: AccentPreset) => void;
   setReducedMotion: (next: boolean) => void;
+  setAvatarId: (next: string | null) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -27,11 +29,13 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_THEME = 'bodyflow_theme';
 const STORAGE_ACCENT = 'bodyflow_accent';
 const STORAGE_MOTION = 'bodyflow_reduced_motion';
+const STORAGE_AVATAR = 'bodyflow_avatar_id';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>('light');
   const [accent, setAccentState] = useState<AccentPreset>('volt');
   const [reducedMotion, setReducedMotionState] = useState<boolean>(false);
+  const [avatarId, setAvatarIdState] = useState<string | null>(null);
 
   const applyToDom = useCallback((t: ThemeMode, a: AccentPreset, rm: boolean) => {
     if (typeof document === 'undefined') return;
@@ -49,9 +53,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const savedTheme = (localStorage.getItem(STORAGE_THEME) as ThemeMode) || 'light';
       const savedAccent = (localStorage.getItem(STORAGE_ACCENT) as AccentPreset) || 'volt';
       const savedMotion = localStorage.getItem(STORAGE_MOTION) === 'true';
+      const savedAvatar = localStorage.getItem(STORAGE_AVATAR) || null;
       setThemeState(savedTheme);
       setAccentState(savedAccent);
       setReducedMotionState(savedMotion);
+      setAvatarIdState(savedAvatar);
       applyToDom(savedTheme, savedAccent, savedMotion);
     } catch {
       applyToDom('light', 'volt', false);
@@ -101,16 +107,28 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     [theme, accent, applyToDom]
   );
 
+  const setAvatarId = useCallback((next: string | null) => {
+    setAvatarIdState(next);
+    try {
+      if (next) localStorage.setItem(STORAGE_AVATAR, next);
+      else localStorage.removeItem(STORAGE_AVATAR);
+    } catch {
+      // ignore
+    }
+  }, []);
+
   return (
     <ThemeContext.Provider
       value={{
         theme,
         accent,
         reducedMotion,
+        avatarId,
         setTheme,
         toggleTheme,
         setAccent,
         setReducedMotion,
+        setAvatarId,
       }}
     >
       {children}
