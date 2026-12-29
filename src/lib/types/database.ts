@@ -56,6 +56,7 @@ export interface UserPreferences {
   reducedMotion?: boolean;
   dailyCalorieTarget?: number | null;
   weeklyActivityTargetMin?: number | null;
+  planAcceptedAt?: string | null;
   allowOfflineCache: boolean;
   notifications: {
     eatingReminders: boolean;

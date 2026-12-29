@@ -10,6 +10,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { getUserPreferences } from '@/services/userService';
 import {
   getAssessment,
   getGoals,
@@ -48,8 +49,9 @@ export default function HomeDashboardPage() {
       getMealLogs(firebaseUser.uid),
       getWorkoutLogs(firebaseUser.uid),
       getWeeklyReviews(firebaseUser.uid),
+      getUserPreferences(firebaseUser.uid),
     ])
-      .then(([loadedAssessment, loadedGoals, loadedMeas, loadedMeals, loadedWorkouts, loadedReviews]) => {
+      .then(([loadedAssessment, loadedGoals, loadedMeas, loadedMeals, loadedWorkouts, loadedReviews, prefs]) => {
         const liveStages = computeLiveJourneyStages({
           profile,
           assessment: loadedAssessment,
@@ -57,6 +59,7 @@ export default function HomeDashboardPage() {
           meals: loadedMeals,
           workouts: loadedWorkouts,
           reviews: loadedReviews,
+          planAcceptedAt: prefs?.planAcceptedAt || null,
         });
         setStages(liveStages);
         setGoals(loadedGoals);
@@ -197,7 +200,10 @@ export default function HomeDashboardPage() {
                   {focusedStage.description}
                 </p>
 
-                <ProgressBar value={journeyPct} label="Overall Journey Completion" />
+                <ProgressBar
+                  value={journeyPct}
+                  label={`Journey Progress · ${completedCount} of 7 stages completed`}
+                />
 
                 <div className={styles.actionsRow}>
                   <Link href="/onboarding">

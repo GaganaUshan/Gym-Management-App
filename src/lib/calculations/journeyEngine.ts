@@ -204,8 +204,8 @@ export function generateImprovementRecommendations(
 }
 
 /**
- * Computes live, accurate status for all 7 My Body Journey stages directly from user data
- * so completing Goals, Assessment, Nutrition, Execution, or Weekly Review immediately reflects.
+ * Computes strictly sequential, honest status for all 7 My Body Journey stages.
+ * No stage can skip ahead or auto-complete without real user action.
  */
 export function computeLiveJourneyStages(input: {
   profile: UserProfile | null;
@@ -214,14 +214,23 @@ export function computeLiveJourneyStages(input: {
   meals: MealLog[];
   workouts: WorkoutLog[];
   reviews: WeeklyReview[];
+  planAcceptedAt?: string | null;
 }): BodyJourneyStage[] {
   const now = new Date().toISOString();
-  const assessmentDone = Boolean(input.profile?.onboardingCompleted || input.assessment?.isCompleted);
-  const goalDone = input.goals.length > 0;
-  const nutritionReady = assessmentDone || goalDone || input.meals.length > 0;
-  const planReady = assessmentDone && goalDone;
-  const hasExecution = input.meals.length > 0 || input.workouts.length > 0;
-  const hasReview = input.reviews.length > 0;
+
+  // Real, verifiable completion criteria (strictly sequential)
+  const s1Done = Boolean(input.profile?.onboardingCompleted || input.assessment?.isCompleted);
+  const s2Done = s1Done && input.goals.length > 0;
+  const s3Done = s2Done && input.meals.length > 0;
+  const s4Done = s3Done && Boolean(input.planAcceptedAt);
+
+  // Stage 05 requires real multi-day execution (at least 3 distinct days with meals or workouts)
+  const activeDates = new Set([
+    ...input.meals.map((m) => m.date),
+    ...input.workouts.map((w) => w.date),
+  ]);
+  const s5Done = s4Done && activeDates.size >= 3 && input.workouts.length > 0;
+  const s6Done = s5Done && input.reviews.length > 0;
 
   return INITIAL_JOURNEY_STAGES.map((base) => {
     let status: BodyJourneyStage['status'] = 'upcoming';
@@ -229,68 +238,71 @@ export function computeLiveJourneyStages(input: {
 
     switch (base.stageKey) {
       case 'initial_assessment':
-        if (assessmentDone) {
+        if (s1Done) {
           status = 'completed';
           pct = 100;
         } else {
           status = 'in_progress';
           pct = input.assessment?.currentStage
-            ? Math.min(90, Math.round((input.assessment.currentStage / 6) * 100))
-            : 10;
+            ? Math.min(85, Math.round(((input.assessment.currentStage - 1) / 6) * 100))
+            : 0;
         }
         break;
+
       case 'goal_configuration':
-        if (goalDone) {
+        if (s2Done) {
           status = 'completed';
           pct = 100;
-        } else if (assessmentDone) {
+        } else if (s1Done) {
           status = 'in_progress';
-          pct = 20;
+          pct = 0;
         }
         break;
+
       case 'nutrition_analysis':
-        if (nutritionReady && input.meals.length > 0) {
+        if (s3Done) {
           status = 'completed';
           pct = 100;
-        } else if (nutritionReady) {
+        } else if (s2Done) {
           status = 'in_progress';
-          pct = 65;
+          pct = 0;
         }
         break;
+
       case 'personal_plan_generation':
-        if (planReady) {
+        if (s4Done) {
           status = 'completed';
           pct = 100;
-        } else if (assessmentDone || goalDone) {
+        } else if (s3Done) {
+          status = 'in_progress';
+          pct = 0;
+        }
+        break;
+
+      case 'daily_execution':
+        if (s5Done) {
+          status = 'completed';
+          pct = 100;
+        } else if (s4Done) {
+          status = 'in_progress';
+          pct = Math.min(90, Math.round((Math.min(activeDates.size, 3) / 3) * 100));
+        }
+        break;
+
+      case 'weekly_review':
+        if (s6Done) {
+          status = 'completed';
+          pct = 100;
+        } else if (s5Done) {
+          status = 'in_progress';
+          pct = 0;
+        }
+        break;
+
+      case 'continuous_improvement':
+        if (s6Done) {
           status = 'in_progress';
           pct = 50;
-        }
-        break;
-      case 'daily_execution':
-        if (input.meals.length > 0 && input.workouts.length > 0) {
-          status = 'completed';
-          pct = 100;
-        } else if (hasExecution || planReady) {
-          status = 'in_progress';
-          pct = hasExecution ? 55 : 15;
-        }
-        break;
-      case 'weekly_review':
-        if (hasReview) {
-          status = 'completed';
-          pct = 100;
-        } else if (hasExecution || planReady) {
-          status = 'in_progress';
-          pct = 25;
-        }
-        break;
-      case 'continuous_improvement':
-        if (hasReview && hasExecution) {
-          status = 'in_progress';
-          pct = 75;
-        } else if (planReady) {
-          status = 'in_progress';
-          pct = 20;
         }
         break;
     }

@@ -14,6 +14,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { getUserPreferences, updateUserPreferences } from '@/services/userService';
 import {
   addWeeklyReview,
   getAssessment,
@@ -56,6 +57,8 @@ export default function JourneyPage() {
   const [workouts, setWorkouts] = useState<WorkoutLog[]>([]);
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
   const [reviews, setReviews] = useState<WeeklyReview[]>([]);
+  const [planAcceptedAt, setPlanAcceptedAt] = useState<string | null>(null);
+  const [acceptingPlan, setAcceptingPlan] = useState(false);
   const [selected, setSelected] = useState<number>(1);
   const [loading, setLoading] = useState(true);
 
@@ -74,14 +77,17 @@ export default function JourneyPage() {
       getWorkoutLogs(firebaseUser.uid),
       getMeasurements(firebaseUser.uid),
       getWeeklyReviews(firebaseUser.uid),
+      getUserPreferences(firebaseUser.uid),
     ])
-      .then(([a, g, m, w, meas, rev]) => {
+      .then(([a, g, m, w, meas, rev, prefs]) => {
+        const accepted = prefs?.planAcceptedAt || null;
         setAssessment(a);
         setGoals(g);
         setMeals(m);
         setWorkouts(w);
         setMeasurements(meas);
         setReviews(rev);
+        setPlanAcceptedAt(accepted);
         const live = computeLiveJourneyStages({
           profile,
           assessment: a,
@@ -89,6 +95,7 @@ export default function JourneyPage() {
           meals: m,
           workouts: w,
           reviews: rev,
+          planAcceptedAt: accepted,
         });
         const firstActive = live.find((s) => s.status === 'in_progress') || live[0];
         if (firstActive) setSelected(firstActive.stageNumber);
@@ -105,9 +112,22 @@ export default function JourneyPage() {
         meals,
         workouts,
         reviews,
+        planAcceptedAt,
       }),
-    [profile, assessment, goals, meals, workouts, reviews]
+    [profile, assessment, goals, meals, workouts, reviews, planAcceptedAt]
   );
+
+  const handleAcceptPlan = async () => {
+    if (!firebaseUser) return;
+    setAcceptingPlan(true);
+    try {
+      const ts = new Date().toISOString();
+      await updateUserPreferences(firebaseUser.uid, { planAcceptedAt: ts });
+      setPlanAcceptedAt(ts);
+    } finally {
+      setAcceptingPlan(false);
+    }
+  };
 
   const activeGoal = useMemo(
     () => goals.find((g) => g.status === 'active') || goals[0] || null,
@@ -372,6 +392,29 @@ export default function JourneyPage() {
                       {plan.safetyNote}
                     </p>
                   )}
+
+                  <div className={styles.actionsRow} style={{ marginTop: 0 }}>
+                    {planAcceptedAt ? (
+                      <StatusBadge tone="completed">
+                        Plan Activated ({planAcceptedAt.slice(0, 10)})
+                      </StatusBadge>
+                    ) : (
+                      <Button
+                        variant="sage"
+                        size="sm"
+                        loading={acceptingPlan}
+                        disabled={stages[2]?.status !== 'completed'}
+                        onClick={handleAcceptPlan}
+                      >
+                        <CheckCircle2 size={14} />
+                        <span>
+                          {stages[2]?.status === 'completed'
+                            ? 'Activate My Personal Plan'
+                            : 'Complete Stage 03 First'}
+                        </span>
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -560,7 +603,10 @@ export default function JourneyPage() {
               )}
 
               <div style={{ marginTop: '1.15rem' }}>
-                <ProgressBar value={pct} label="Overall Journey Completion" />
+                <ProgressBar
+                  value={pct}
+                  label={`Journey Progress · ${completed} of 7 stages completed`}
+                />
               </div>
             </Card>
           )}
