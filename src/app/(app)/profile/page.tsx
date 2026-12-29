@@ -42,7 +42,9 @@ export default function ProfilePage() {
     setAvatarId,
   } = useTheme();
   const router = useRouter();
-  const [avatarFilter, setAvatarFilter] = useState<'all' | 'male' | 'female'>('male');
+  const [avatarFilter, setAvatarFilter] = useState<'all' | 'male' | 'female'>(
+    profile?.biologicalSex === 'female' ? 'female' : profile?.biologicalSex === 'male' ? 'male' : 'all'
+  );
 
   const [fullName, setFullName] = useState(profile?.fullName || '');
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile?.unitSystem || 'metric');

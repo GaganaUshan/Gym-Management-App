@@ -40,6 +40,38 @@ export const AVATAR_CATALOGUE: MotivationAvatar[] = [
     gender: 'male',
     image: '/avatars/male/roronoa-zoro.png',
   },
+  {
+    id: 'sage',
+    name: 'Sage',
+    series: 'Valorant',
+    motto: 'Calm precision. Steady balance.',
+    gender: 'female',
+    image: '/avatars/female/sage.png',
+  },
+  {
+    id: 'viper',
+    name: 'Viper',
+    series: 'Valorant',
+    motto: 'Calculated control & focus.',
+    gender: 'female',
+    image: '/avatars/female/viper.png',
+  },
+  {
+    id: 'mikasa-ackerman',
+    name: 'Mikasa Ackerman',
+    series: 'Attack on Titan',
+    motto: 'Fierce strength. Quiet resolve.',
+    gender: 'female',
+    image: '/avatars/female/mikasa-ackerman.jpg',
+  },
+  {
+    id: 'ladybug',
+    name: 'Ladybug',
+    series: 'Miraculous',
+    motto: 'Agile, fearless & unstoppable.',
+    gender: 'female',
+    image: '/avatars/female/ladybug.png',
+  },
 ];
 
 export function getAvatarById(id?: string | null): MotivationAvatar | null {
