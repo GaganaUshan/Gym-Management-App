@@ -118,8 +118,16 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 0.45rem;
-  transition: height 420ms var(--ease-out-expo);
+  padding: 0 0 0.45rem;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: height 420ms var(--ease-out-expo), transform 140ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.barPill:active {
+  transform: scale(0.96);
 }
 
 .barCapHatched {
@@ -150,10 +158,52 @@
   font-size: 0.68rem;
   font-weight: 600;
   color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
 .barPillActive .barDay {
   color: #ffffff;
+}
+
+.barTodayDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--volt-dark, var(--volt));
+  display: inline-block;
+}
+
+.dayContextRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: -0.55rem;
+  margin-bottom: 0.85rem;
+  padding: 0 0.1rem;
+}
+
+.dayContextText {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.dayContextText strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.dayResetBtn {
+  border: 1px solid var(--line-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 0.14rem 0.55rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* 2-Column Big Metric Summary */

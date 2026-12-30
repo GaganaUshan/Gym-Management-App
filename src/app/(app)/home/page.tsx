@@ -178,6 +178,8 @@ export default function HomeDashboardPage() {
           focusedStage={focusedStage}
           meals={meals}
           workouts={workouts}
+          hydrationLogs={hydrationLogs}
+          hydrationTargetMl={hydrationTargetMl}
         />
         <DailyInsightsStrip
           schedule={nutritionPlan.schedule}

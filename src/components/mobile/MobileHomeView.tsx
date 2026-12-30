@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { Activity, ArrowUpRight, GitBranch, Sparkles, Utensils } from 'lucide-react';
-import type { BodyJourneyStage, MealLog, WorkoutLog } from '@/lib/types/database';
+import type { BodyJourneyStage, HydrationLog, MealLog, WorkoutLog } from '@/lib/types/database';
 import type { MotivationAvatar } from '@/lib/avatars';
 import dashStyles from '@/components/dashboard/DashboardHero.module.css';
 import styles from './MobileViews.module.css';
@@ -18,6 +18,8 @@ interface MobileHomeViewProps {
   focusedStage?: BodyJourneyStage;
   meals: MealLog[];
   workouts: WorkoutLog[];
+  hydrationLogs: HydrationLog[];
+  hydrationTargetMl: number;
 }
 
 export function MobileHomeView({
@@ -30,20 +32,48 @@ export function MobileHomeView({
   focusedStage,
   meals,
   workouts,
+  hydrationLogs,
+  hydrationTargetMl,
 }: MobileHomeViewProps) {
+  const [selectedIdx, setSelectedIdx] = useState<number>(4);
+
   const last5 = Array.from({ length: 5 }, (_, idx) => {
     const d = new Date();
     d.setDate(d.getDate() - (4 - idx));
     const iso = d.toISOString().slice(0, 10);
     const dayLabel = d.toLocaleDateString('en-US', { weekday: 'short' });
-    const mealCount = meals.filter((m) => m.date === iso).length;
-    const workoutMins = workouts
-      .filter((w) => w.date === iso)
-      .reduce((s, w) => s + w.durationMinutes, 0);
-    const score = Math.min(100, mealCount * 22 + workoutMins * 1.1);
-    const heightPct = Math.max(36, Math.round(score));
-    return { iso, dayLabel, heightPct, isToday: idx === 4 };
+    const fullDate = d.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+    const dayMeals = meals.filter((m) => m.date === iso);
+    const dayWorkouts = workouts.filter((w) => w.date === iso);
+    const calories = dayMeals.reduce((s, m) => s + m.calories, 0);
+    const proteinG = Math.round(dayMeals.reduce((s, m) => s + m.proteinG, 0));
+    const mealCount = dayMeals.length;
+    const workoutMins = dayWorkouts.reduce((s, w) => s + w.durationMinutes, 0);
+    const waterMl = hydrationLogs.find((h) => h.date === iso)?.totalMl || 0;
+    const waterScore = Math.min(30, Math.round((waterMl / Math.max(500, hydrationTargetMl)) * 30));
+    const score = Math.min(100, Math.round(mealCount * 20 + workoutMins * 1.1 + waterScore));
+    const heightPct = Math.max(36, score);
+    return {
+      iso,
+      dayLabel,
+      fullDate,
+      calories,
+      proteinG,
+      mealCount,
+      workoutMins,
+      workoutCount: dayWorkouts.length,
+      waterMl,
+      score,
+      heightPct,
+      isToday: idx === 4,
+    };
   });
+
+  const selected = last5[selectedIdx] || last5[4];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }} className="anim-fade-up">
@@ -89,36 +119,77 @@ export function MobileHomeView({
       {/* Split-Tone Sculpted Sheet */}
       <div className={styles.splitSheet}>
         <div className={styles.topLightCard}>
-          <div className={styles.barsGrid} aria-label="5-day consistency">
-            {last5.map((day) => (
-              <div key={day.iso} className={styles.barCol}>
-                <div
-                  className={`${styles.barPill} ${day.isToday ? styles.barPillActive : ''}`}
-                  style={{ height: `${day.heightPct}%` }}
-                >
-                  <div className={day.isToday ? styles.barCapAccent : styles.barCapHatched} />
-                  <span className={styles.barDay}>{day.dayLabel}</span>
+          <div className={styles.barsGrid} role="tablist" aria-label="5-day consistency — tap any day to inspect">
+            {last5.map((day, idx) => {
+              const isSelected = idx === selectedIdx;
+              return (
+                <div key={day.iso} className={styles.barCol}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    aria-label={`${day.fullDate}: ${day.calories} kcal, ${day.workoutMins} min activity, score ${day.score}%`}
+                    onClick={() => setSelectedIdx(idx)}
+                    className={`${styles.barPill} ${isSelected ? styles.barPillActive : ''}`}
+                    style={{ height: `${day.heightPct}%` }}
+                  >
+                    <div className={isSelected ? styles.barCapAccent : styles.barCapHatched} />
+                    <span className={styles.barDay}>
+                      {day.dayLabel}
+                      {day.isToday && !isSelected && <span className={styles.barTodayDot} aria-hidden="true" />}
+                    </span>
+                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
+          </div>
+
+          <div className={styles.dayContextRow}>
+            <span className={styles.dayContextText}>
+              <strong>{selected.isToday ? 'Today' : selected.fullDate}</strong> · Score {selected.score}%
+              {selected.waterMl > 0 ? ` · ${(selected.waterMl / 1000).toFixed(1)}L water` : ''}
+            </span>
+            {!selected.isToday && (
+              <button
+                type="button"
+                onClick={() => setSelectedIdx(4)}
+                className={styles.dayResetBtn}
+              >
+                Today
+              </button>
+            )}
           </div>
 
           <div className={styles.dualStats}>
             <div className={styles.dualStatItem}>
-              <span className={styles.dualLabel}>Today Intake</span>
+              <span className={styles.dualLabel}>
+                {selected.isToday ? 'Today Intake' : `${selected.dayLabel} Intake`}
+              </span>
               <span className={`${styles.dualNumber} tabular-nums`}>
-                {todayCalories}
+                {selected.calories}
                 <span className={styles.dualUnit}>kcal</span>
               </span>
-              <span className={styles.trendChip}>Nutrition log</span>
+              <span className={styles.trendChip}>
+                {selected.mealCount > 0
+                  ? `${selected.mealCount} meal${selected.mealCount > 1 ? 's' : ''} · ${selected.proteinG}g P`
+                  : 'No meals logged'}
+              </span>
             </div>
             <div className={styles.dualStatItem}>
-              <span className={styles.dualLabel}>Week Activity</span>
+              <span className={styles.dualLabel}>
+                {selected.isToday ? 'Week Activity' : `${selected.dayLabel} Activity`}
+              </span>
               <span className={`${styles.dualNumber} tabular-nums`}>
-                {weekMinutes}
+                {selected.isToday ? weekMinutes : selected.workoutMins}
                 <span className={styles.dualUnit}>min</span>
               </span>
-              <span className={styles.trendChip}>Last 7 days</span>
+              <span className={styles.trendChip}>
+                {selected.isToday
+                  ? `Today: ${selected.workoutMins} min`
+                  : selected.workoutCount > 0
+                    ? `${selected.workoutCount} session${selected.workoutCount > 1 ? 's' : ''}`
+                    : 'Rest day'}
+              </span>
             </div>
           </div>
         </div>
