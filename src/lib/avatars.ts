@@ -1,9 +1,11 @@
+import type { CustomMotivationAvatar } from '@/lib/types/database';
+
 export interface MotivationAvatar {
   id: string;
   name: string;
   series: string;
   motto: string;
-  gender: 'male' | 'female';
+  gender: 'male' | 'female' | 'custom';
   image: string;
 }
 
@@ -77,4 +79,21 @@ export const AVATAR_CATALOGUE: MotivationAvatar[] = [
 export function getAvatarById(id?: string | null): MotivationAvatar | null {
   if (!id) return null;
   return AVATAR_CATALOGUE.find((a) => a.id === id) || null;
+}
+
+export function resolveActiveAvatar(
+  avatarId?: string | null,
+  customAvatar?: CustomMotivationAvatar | null
+): MotivationAvatar | null {
+  if (avatarId === 'custom' && customAvatar?.dataUrl) {
+    return {
+      id: 'custom',
+      name: customAvatar.name || 'Custom Icon',
+      series: 'Custom Motivation',
+      motto: customAvatar.motto || 'Stay consistent. Own every day.',
+      gender: 'custom',
+      image: customAvatar.dataUrl,
+    };
+  }
+  return getAvatarById(avatarId);
 }

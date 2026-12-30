@@ -65,12 +65,20 @@ export interface HydrationLog {
   updatedAt: string;
 }
 
+export interface CustomMotivationAvatar {
+  name: string;
+  motto: string;
+  dataUrl: string;
+  updatedAt: string;
+}
+
 export interface UserPreferences {
   unitSystem: UnitSystem;
   bodyModelVariant: BodyModelVariant;
   themeMode?: ThemeMode;
   accentPreset?: AccentPreset;
   motivationAvatarId?: string | null;
+  customAvatar?: CustomMotivationAvatar | null;
   reducedMotion?: boolean;
   dailyCalorieTarget?: number | null;
   weeklyActivityTargetMin?: number | null;

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
-import { getAvatarById } from '@/lib/avatars';
+import { resolveActiveAvatar } from '@/lib/avatars';
 import { getUserPreferences } from '@/services/userService';
 import {
   addWaterIntake,
@@ -48,8 +48,8 @@ import styles from '../appPages.module.css';
 
 export default function HomeDashboardPage() {
   const { firebaseUser, profile } = useAuth();
-  const { avatarId, setAvatarId } = useTheme();
-  const selectedAvatar = getAvatarById(avatarId);
+  const { avatarId, customAvatar, setAvatarId, setCustomAvatar } = useTheme();
+  const selectedAvatar = resolveActiveAvatar(avatarId, customAvatar);
 
   const [assessment, setAssessment] = useState<BodyAssessment | null>(null);
   const [stages, setStages] = useState<BodyJourneyStage[]>([]);
@@ -86,6 +86,9 @@ export default function HomeDashboardPage() {
         if (prefs?.motivationAvatarId !== undefined) {
           setAvatarId(prefs.motivationAvatarId || null);
         }
+        if (prefs?.customAvatar !== undefined) {
+          setCustomAvatar(prefs.customAvatar || null);
+        }
         if (prefs?.hydration?.dailyTargetMl) setHydrationTargetMl(prefs.hydration.dailyTargetMl);
         if (prefs?.dailyCalorieTarget) setCalorieOverride(prefs.dailyCalorieTarget);
         if (prefs?.selectedNutrients && prefs.selectedNutrients.length > 0) {
@@ -111,7 +114,7 @@ export default function HomeDashboardPage() {
         if (current) setSelectedStage(current.stageNumber);
       })
       .finally(() => setLoading(false));
-  }, [firebaseUser, profile, setAvatarId]);
+  }, [firebaseUser, profile, setAvatarId, setCustomAvatar]);
 
   const now = new Date();
   const today = now.toISOString().slice(0, 10);

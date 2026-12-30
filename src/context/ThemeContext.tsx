@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import type { AccentPreset, ThemeMode } from '@/lib/types/database';
+import type { AccentPreset, CustomMotivationAvatar, ThemeMode } from '@/lib/types/database';
 
 export const ACCENT_OPTIONS: { id: AccentPreset; label: string; hex: string }[] = [
   { id: 'volt', label: 'Volt Lime', hex: '#E8FF47' },
@@ -17,11 +17,13 @@ interface ThemeContextValue {
   accent: AccentPreset;
   reducedMotion: boolean;
   avatarId: string | null;
+  customAvatar: CustomMotivationAvatar | null;
   setTheme: (next: ThemeMode) => void;
   toggleTheme: () => void;
   setAccent: (next: AccentPreset) => void;
   setReducedMotion: (next: boolean) => void;
   setAvatarId: (next: string | null) => void;
+  setCustomAvatar: (next: CustomMotivationAvatar | null) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -30,12 +32,14 @@ const STORAGE_THEME = 'bodyflow_theme';
 const STORAGE_ACCENT = 'bodyflow_accent';
 const STORAGE_MOTION = 'bodyflow_reduced_motion';
 const STORAGE_AVATAR = 'bodyflow_avatar_id';
+const STORAGE_CUSTOM_AVATAR = 'bodyflow_custom_avatar';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>('light');
   const [accent, setAccentState] = useState<AccentPreset>('volt');
   const [reducedMotion, setReducedMotionState] = useState<boolean>(false);
   const [avatarId, setAvatarIdState] = useState<string | null>(null);
+  const [customAvatar, setCustomAvatarState] = useState<CustomMotivationAvatar | null>(null);
 
   const applyToDom = useCallback((t: ThemeMode, a: AccentPreset, rm: boolean) => {
     if (typeof document === 'undefined') return;
@@ -54,10 +58,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const savedAccent = (localStorage.getItem(STORAGE_ACCENT) as AccentPreset) || 'volt';
       const savedMotion = localStorage.getItem(STORAGE_MOTION) === 'true';
       const savedAvatar = localStorage.getItem(STORAGE_AVATAR) || null;
+      const savedCustomRaw = localStorage.getItem(STORAGE_CUSTOM_AVATAR);
       setThemeState(savedTheme);
       setAccentState(savedAccent);
       setReducedMotionState(savedMotion);
       setAvatarIdState(savedAvatar);
+      if (savedCustomRaw) {
+        try {
+          setCustomAvatarState(JSON.parse(savedCustomRaw) as CustomMotivationAvatar);
+        } catch {
+          // ignore corrupted cache
+        }
+      }
       applyToDom(savedTheme, savedAccent, savedMotion);
     } catch {
       applyToDom('light', 'volt', false);
@@ -117,6 +129,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const setCustomAvatar = useCallback((next: CustomMotivationAvatar | null) => {
+    setCustomAvatarState(next);
+    try {
+      if (next) localStorage.setItem(STORAGE_CUSTOM_AVATAR, JSON.stringify(next));
+      else localStorage.removeItem(STORAGE_CUSTOM_AVATAR);
+    } catch {
+      // ignore quota errors
+    }
+  }, []);
+
   return (
     <ThemeContext.Provider
       value={{
@@ -124,11 +146,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         accent,
         reducedMotion,
         avatarId,
+        customAvatar,
         setTheme,
         toggleTheme,
         setAccent,
         setReducedMotion,
         setAvatarId,
+        setCustomAvatar,
       }}
     >
       {children}

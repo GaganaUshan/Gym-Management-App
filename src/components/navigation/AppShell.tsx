@@ -22,7 +22,7 @@ import {
 import { BodyflowMark, CentraqubeBadge } from '@/components/brand/Brand';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
-import { getAvatarById } from '@/lib/avatars';
+import { resolveActiveAvatar } from '@/lib/avatars';
 import { updateUserPreferences } from '@/services/userService';
 import styles from './AppShell.module.css';
 
@@ -55,8 +55,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { firebaseUser, profile, logout } = useAuth();
-  const { theme, setTheme, avatarId } = useTheme();
-  const selectedAvatar = getAvatarById(avatarId);
+  const { theme, setTheme, avatarId, customAvatar } = useTheme();
+  const selectedAvatar = resolveActiveAvatar(avatarId, customAvatar);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const handleToggleTheme = () => {

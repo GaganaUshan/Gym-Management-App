@@ -14,12 +14,15 @@ import {
   Shield,
   Sparkles,
   Sun,
+  Trash2,
+  Upload,
   User,
 } from 'lucide-react';
 import { updateProfile } from 'firebase/auth';
 import { useAuth } from '@/context/AuthContext';
 import { ACCENT_OPTIONS, useTheme } from '@/context/ThemeContext';
 import { AVATAR_CATALOGUE } from '@/lib/avatars';
+import { processCustomCharacterImage } from '@/lib/image/removeBg';
 import {
   DEFAULT_HYDRATION,
   requestNotificationPermission,
@@ -48,15 +51,26 @@ export default function ProfilePage() {
     accent,
     reducedMotion,
     avatarId,
+    customAvatar,
     setTheme,
     setAccent,
     setReducedMotion,
     setAvatarId,
+    setCustomAvatar,
   } = useTheme();
   const router = useRouter();
-  const [avatarFilter, setAvatarFilter] = useState<'all' | 'male' | 'female'>(
+  const [avatarFilter, setAvatarFilter] = useState<'all' | 'male' | 'female' | 'custom'>(
     profile?.biologicalSex === 'female' ? 'female' : profile?.biologicalSex === 'male' ? 'male' : 'all'
   );
+
+  // Custom Motivation Icon uploader state
+  const [customName, setCustomName] = useState(customAvatar?.name || '');
+  const [customMotto, setCustomMotto] = useState(customAvatar?.motto || '');
+  const [customPreview, setCustomPreview] = useState<string | null>(customAvatar?.dataUrl || null);
+  const [autoRemoveBg, setAutoRemoveBg] = useState(true);
+  const [processingBg, setProcessingBg] = useState(false);
+  const [bgProgress, setBgProgress] = useState('');
+  const [bgError, setBgError] = useState('');
 
   const [fullName, setFullName] = useState(profile?.fullName || '');
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile?.unitSystem || 'metric');
@@ -109,6 +123,12 @@ export default function ProfilePage() {
         // ignore storage errors
       }
       if (prefs.motivationAvatarId !== undefined) setAvatarId(prefs.motivationAvatarId || null);
+      if (prefs.customAvatar) {
+        setCustomAvatar(prefs.customAvatar);
+        setCustomName(prefs.customAvatar.name || '');
+        setCustomMotto(prefs.customAvatar.motto || '');
+        setCustomPreview(prefs.customAvatar.dataUrl || null);
+      }
       if (typeof prefs.reducedMotion === 'boolean') setReducedMotion(prefs.reducedMotion);
       if (prefs.dailyCalorieTarget) setDailyCalorieTarget(String(prefs.dailyCalorieTarget));
       if (prefs.weeklyActivityTargetMin)
@@ -119,7 +139,74 @@ export default function ProfilePage() {
       }
       if (prefs.notifications) setNotifications(prefs.notifications);
     });
-  }, [firebaseUser, setTheme, setAccent, setReducedMotion, setAvatarId]);
+  }, [firebaseUser, setTheme, setAccent, setReducedMotion, setAvatarId, setCustomAvatar]);
+
+  const handleCustomFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBgError('');
+    if (!file.type.startsWith('image/')) {
+      setBgError('Please choose a PNG, JPG, or WebP image.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setBgError('Image is too large (max 10 MB).');
+      return;
+    }
+
+    setProcessingBg(true);
+    setBgProgress('Preparing image...');
+    try {
+      const cutoutDataUrl = await processCustomCharacterImage(file, {
+        removeBg: autoRemoveBg,
+        onProgress: setBgProgress,
+      });
+      setCustomPreview(cutoutDataUrl);
+      if (!customName.trim()) {
+        setCustomName(file.name.replace(/\.[^.]+$/, '').slice(0, 28));
+      }
+      setBgProgress('Ready! Tap Save & Use Custom Icon.');
+    } catch (err) {
+      console.error('Background removal error:', err);
+      setBgError('Background removal failed on this device. Try unchecking Auto Remove Background.');
+    } finally {
+      setProcessingBg(false);
+    }
+  };
+
+  const handleSaveCustomAvatar = async () => {
+    if (!customPreview) return;
+    const payload = {
+      name: customName.trim() || 'My Motivation',
+      motto: customMotto.trim() || 'Stay consistent. Own every day.',
+      dataUrl: customPreview,
+      updatedAt: new Date().toISOString(),
+    };
+    setCustomAvatar(payload);
+    setAvatarId('custom');
+    if (firebaseUser) {
+      await updateUserPreferences(firebaseUser.uid, {
+        customAvatar: payload,
+        motivationAvatarId: 'custom',
+      });
+    }
+    setBgProgress('Custom Motivation Icon saved & active!');
+    setTimeout(() => setBgProgress(''), 2500);
+  };
+
+  const handleDeleteCustomAvatar = async () => {
+    setCustomAvatar(null);
+    setCustomPreview(null);
+    setCustomName('');
+    setCustomMotto('');
+    if (avatarId === 'custom') setAvatarId(null);
+    if (firebaseUser) {
+      await updateUserPreferences(firebaseUser.uid, {
+        customAvatar: null,
+        ...(avatarId === 'custom' ? { motivationAvatarId: null } : {}),
+      });
+    }
+  };
 
   const toggleNutrient = (key: NutrientKey) => {
     setSelectedNutrients((prev) => {
@@ -268,7 +355,7 @@ export default function ProfilePage() {
           </div>
 
           <div className={styles.pillRow}>
-            {(['male', 'female', 'all'] as const).map((g) => (
+            {(['male', 'female', 'all', 'custom'] as const).map((g) => (
               <button
                 key={g}
                 type="button"
@@ -284,7 +371,7 @@ export default function ProfilePage() {
                   borderColor: avatarFilter === g ? 'var(--text-primary)' : undefined,
                 }}
               >
-                {g}
+                {g === 'custom' ? 'Custom Icon' : g}
               </button>
             ))}
             <button
@@ -305,7 +392,123 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {(() => {
+        {avatarFilter === 'custom' ? (
+          <div className={styles.grid2} style={{ alignItems: 'center' }}>
+            {/* Live Transparent Cutout Preview */}
+            <div
+              style={{
+                borderRadius: 20,
+                background: '#171918',
+                padding: '1.25rem',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.65rem',
+                minHeight: 210,
+                border: avatarId === 'custom' ? '2px solid var(--volt)' : '1px solid var(--line-subtle)',
+              }}
+            >
+              {customPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={customPreview}
+                  alt={customName || 'Custom character preview'}
+                  style={{
+                    maxHeight: 165,
+                    maxWidth: '100%',
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 10px 18px rgba(0,0,0,0.45))',
+                  }}
+                />
+              ) : (
+                <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.8rem', textAlign: 'center' }}>
+                  Upload any character image — our on-device AI automatically removes the background
+                  so it pops out of your Dashboard hero banner.
+                </p>
+              )}
+              {bgProgress && (
+                <span style={{ fontSize: '0.74rem', color: 'var(--volt)', fontWeight: 600 }}>
+                  {bgProgress}
+                </span>
+              )}
+            </div>
+
+            {/* Upload & Customization Controls */}
+            <div className={styles.formGrid}>
+              <label
+                className={styles.modulePill}
+                style={{
+                  cursor: processingBg ? 'not-allowed' : 'pointer',
+                  justifyContent: 'center',
+                  padding: '0.65rem 1rem',
+                  background: 'var(--bg-card-pure)',
+                }}
+              >
+                <Upload size={15} />
+                <span>{processingBg ? 'Processing with AI...' : 'Upload Character Image'}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={processingBg}
+                  onChange={handleCustomFileChange}
+                  style={{ display: 'none' }}
+                />
+              </label>
+
+              <label className={styles.modulePill} style={{ cursor: 'pointer', width: 'fit-content' }}>
+                <input
+                  type="checkbox"
+                  checked={autoRemoveBg}
+                  onChange={(e) => setAutoRemoveBg(e.target.checked)}
+                />
+                <span>Auto Remove Background (On-Device AI)</span>
+              </label>
+
+              <Input
+                label="Character Name"
+                placeholder="e.g. Goku, Gojo, My Hero..."
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+              />
+              <Input
+                label="Motivation Motto"
+                placeholder="e.g. Push past your limits every day."
+                value={customMotto}
+                onChange={(e) => setCustomMotto(e.target.value)}
+              />
+
+              {bgError && (
+                <span style={{ fontSize: '0.78rem', color: 'var(--state-danger)' }}>{bgError}</span>
+              )}
+
+              <div className={styles.pillRow}>
+                <Button
+                  type="button"
+                  variant="sage"
+                  size="sm"
+                  disabled={!customPreview || processingBg}
+                  onClick={handleSaveCustomAvatar}
+                >
+                  <CheckCircle2 size={14} />
+                  <span>Save &amp; Use Custom Icon</span>
+                </Button>
+                {customPreview && (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    disabled={processingBg}
+                    onClick={handleDeleteCustomAvatar}
+                  >
+                    <Trash2 size={14} />
+                    <span>Remove</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (() => {
           const filtered = AVATAR_CATALOGUE.filter(
             (a) => avatarFilter === 'all' || a.gender === avatarFilter
           );
