@@ -101,8 +101,13 @@ export default function ProfilePage() {
     getUserPreferences(firebaseUser.uid).then((prefs) => {
       if (!prefs) return;
       if (prefs.unitSystem) setUnitSystem(prefs.unitSystem);
-      if (prefs.themeMode) setTheme(prefs.themeMode);
-      if (prefs.accentPreset) setAccent(prefs.accentPreset);
+      // Only seed theme/accent from Firestore on a fresh device (never override active local toggle)
+      try {
+        if (prefs.themeMode && !localStorage.getItem('bodyflow_theme')) setTheme(prefs.themeMode);
+        if (prefs.accentPreset && !localStorage.getItem('bodyflow_accent')) setAccent(prefs.accentPreset);
+      } catch {
+        // ignore storage errors
+      }
       if (prefs.motivationAvatarId !== undefined) setAvatarId(prefs.motivationAvatarId || null);
       if (typeof prefs.reducedMotion === 'boolean') setReducedMotion(prefs.reducedMotion);
       if (prefs.dailyCalorieTarget) setDailyCalorieTarget(String(prefs.dailyCalorieTarget));

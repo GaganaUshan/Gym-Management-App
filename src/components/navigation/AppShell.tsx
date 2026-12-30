@@ -23,6 +23,7 @@ import { BodyflowMark, CentraqubeBadge } from '@/components/brand/Brand';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { getAvatarById } from '@/lib/avatars';
+import { updateUserPreferences } from '@/services/userService';
 import styles from './AppShell.module.css';
 
 const TOP_PILLS = [
@@ -53,10 +54,18 @@ const MOBILE_DOCK = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { profile, logout } = useAuth();
-  const { theme, toggleTheme, avatarId } = useTheme();
+  const { firebaseUser, profile, logout } = useAuth();
+  const { theme, setTheme, avatarId } = useTheme();
   const selectedAvatar = getAvatarById(avatarId);
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  const handleToggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    if (firebaseUser) {
+      updateUserPreferences(firebaseUser.uid, { themeMode: next }).catch(() => {});
+    }
+  };
 
   // Close mobile sheet on route change
   useEffect(() => {
@@ -99,7 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className={styles.chromeRight}>
             <button
               type="button"
-              onClick={toggleTheme}
+              onClick={handleToggleTheme}
               className={styles.chromeIconBtn}
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
