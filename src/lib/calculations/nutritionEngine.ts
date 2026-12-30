@@ -32,6 +32,12 @@ export interface NutritionPlanSummary {
   goalDirection: 'lose' | 'gain' | 'maintain';
   goalLabel: string;
   eatingWindow: string;
+  windowStartHHMM: string;
+  windowEndHHMM: string;
+  breakfastHHMM: string;
+  lunchHHMM: string;
+  dinnerHHMM: string;
+  sleepHHMM: string;
   schedule: EatingSlotPlan[];
   fastingAllowed: boolean;
   fastingBlockedReason?: string;
@@ -54,6 +60,13 @@ function formatMinutes(totalMin: number): string {
   const period = h >= 12 ? 'PM' : 'AM';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
+function formatMinutes24(totalMin: number): string {
+  const wrapped = ((totalMin % 1440) + 1440) % 1440;
+  const h = Math.floor(wrapped / 60);
+  const m = wrapped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 function getAgeYears(dob?: string | null): number | null {
@@ -218,6 +231,12 @@ export function buildNutritionPlan(
     goalDirection,
     goalLabel,
     eatingWindow: `${formatMinutes(startMin)} – ${formatMinutes(endMin)}`,
+    windowStartHHMM: formatMinutes24(startMin),
+    windowEndHHMM: formatMinutes24(endMin),
+    breakfastHHMM: formatMinutes24(startMin),
+    lunchHHMM: formatMinutes24(midMin - 30),
+    dinnerHHMM: formatMinutes24(endMin - 75),
+    sleepHHMM: formatMinutes24(sleepMin),
     schedule,
     fastingAllowed,
     fastingBlockedReason,

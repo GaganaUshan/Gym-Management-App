@@ -3,20 +3,24 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  BedDouble,
   Bell,
   Check,
   CheckCircle2,
+  Clock,
   Download,
   Droplets,
   LogOut,
   Moon,
   Palette,
+  RefreshCw,
   Shield,
   Sparkles,
   Sun,
   Trash2,
   Upload,
   User,
+  Utensils,
 } from 'lucide-react';
 import { updateProfile } from 'firebase/auth';
 import { useAuth } from '@/context/AuthContext';
@@ -25,7 +29,10 @@ import { AVATAR_CATALOGUE } from '@/lib/avatars';
 import { processCustomCharacterImage } from '@/lib/image/removeBg';
 import {
   DEFAULT_HYDRATION,
+  DEFAULT_REMINDERS,
+  notifyRemindersUpdated,
   requestNotificationPermission,
+  showBodyflowNotification,
   showHydrationNotification,
 } from '@/components/pwa/HydrationReminderManager';
 import {
@@ -34,10 +41,13 @@ import {
   updateUserPreferences,
   updateUserProfile,
 } from '@/services/userService';
+import { getAssessment, getGoals } from '@/services/bodyflowService';
+import { buildNutritionPlan } from '@/lib/calculations/nutritionEngine';
 import type {
   AccentPreset,
   HydrationSettings,
   NutrientKey,
+  ReminderScheduleSettings,
   ThemeMode,
   UnitSystem,
 } from '@/lib/types/database';
@@ -77,6 +87,20 @@ export default function ProfilePage() {
   const [dailyCalorieTarget, setDailyCalorieTarget] = useState('');
   const [weeklyActivityTargetMin, setWeeklyActivityTargetMin] = useState('150');
   const [hydration, setHydration] = useState<HydrationSettings>(DEFAULT_HYDRATION);
+  const [reminders, setReminders] = useState<ReminderScheduleSettings>(DEFAULT_REMINDERS);
+  const [assessmentSchedule, setAssessmentSchedule] = useState<{
+    windowOpenTime: string;
+    windowCloseTime: string;
+    breakfastTime: string;
+    lunchTime: string;
+    dinnerTime: string;
+    sleepTargetTime: string;
+    fastingAllowed: boolean;
+    fastingBlockedReason?: string;
+  } | null>(null);
+  const [savingReminders, setSavingReminders] = useState(false);
+  const [remindersSaved, setRemindersSaved] = useState(false);
+  const [remTestMsg, setRemTestMsg] = useState('');
   const [selectedNutrients, setSelectedNutrients] = useState<NutrientKey[]>([
     'protein',
     'carbs',
@@ -112,8 +136,38 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!firebaseUser) return;
-    getUserPreferences(firebaseUser.uid).then((prefs) => {
-      if (!prefs) return;
+    Promise.all([
+      getUserPreferences(firebaseUser.uid),
+      getAssessment(firebaseUser.uid),
+      getGoals(firebaseUser.uid),
+    ]).then(([prefs, assessment, goals]) => {
+      const activeGoal = goals.find((g) => g.status === 'active') || goals[0] || null;
+      const plan = buildNutritionPlan(profile, assessment, activeGoal, prefs?.dailyCalorieTarget);
+      const syncedDefaults = {
+        windowOpenTime: plan.windowStartHHMM,
+        windowCloseTime: plan.windowEndHHMM,
+        breakfastTime: plan.breakfastHHMM,
+        lunchTime: plan.lunchHHMM,
+        dinnerTime: plan.dinnerHHMM,
+        sleepTargetTime: plan.sleepHHMM,
+        fastingAllowed: plan.fastingAllowed,
+        fastingBlockedReason: plan.fastingBlockedReason,
+      };
+      setAssessmentSchedule(syncedDefaults);
+
+      if (!prefs) {
+        setReminders({
+          ...DEFAULT_REMINDERS,
+          windowOpenTime: syncedDefaults.windowOpenTime,
+          windowCloseTime: syncedDefaults.windowCloseTime,
+          breakfastTime: syncedDefaults.breakfastTime,
+          lunchTime: syncedDefaults.lunchTime,
+          dinnerTime: syncedDefaults.dinnerTime,
+          sleepTargetTime: syncedDefaults.sleepTargetTime,
+        });
+        return;
+      }
+
       if (prefs.unitSystem) setUnitSystem(prefs.unitSystem);
       // Only seed theme/accent from Firestore on a fresh device (never override active local toggle)
       try {
@@ -134,12 +188,22 @@ export default function ProfilePage() {
       if (prefs.weeklyActivityTargetMin)
         setWeeklyActivityTargetMin(String(prefs.weeklyActivityTargetMin));
       if (prefs.hydration) setHydration({ ...DEFAULT_HYDRATION, ...prefs.hydration });
+      setReminders({
+        ...DEFAULT_REMINDERS,
+        windowOpenTime: syncedDefaults.windowOpenTime,
+        windowCloseTime: syncedDefaults.windowCloseTime,
+        breakfastTime: syncedDefaults.breakfastTime,
+        lunchTime: syncedDefaults.lunchTime,
+        dinnerTime: syncedDefaults.dinnerTime,
+        sleepTargetTime: syncedDefaults.sleepTargetTime,
+        ...(prefs.reminders || {}),
+      });
       if (prefs.selectedNutrients && prefs.selectedNutrients.length > 0) {
         setSelectedNutrients(prefs.selectedNutrients);
       }
       if (prefs.notifications) setNotifications(prefs.notifications);
     });
-  }, [firebaseUser, setTheme, setAccent, setReducedMotion, setAvatarId, setCustomAvatar]);
+  }, [firebaseUser, profile, setTheme, setAccent, setReducedMotion, setAvatarId, setCustomAvatar]);
 
   const handleCustomFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -227,9 +291,92 @@ export default function ProfilePage() {
       const nextHyd = { ...hydration, enabled: true };
       setHydration(nextHyd);
       if (firebaseUser) {
-        updateUserPreferences(firebaseUser.uid, { hydration: nextHyd }).catch(() => {});
+        await updateUserPreferences(firebaseUser.uid, { hydration: nextHyd }).catch(() => {});
+        notifyRemindersUpdated();
       }
     }
+  };
+
+  const handleSyncFromAssessment = () => {
+    if (!assessmentSchedule) return;
+    setReminders((prev) => ({
+      ...prev,
+      windowOpenTime: assessmentSchedule.windowOpenTime,
+      windowCloseTime: assessmentSchedule.windowCloseTime,
+      breakfastTime: assessmentSchedule.breakfastTime,
+      lunchTime: assessmentSchedule.lunchTime,
+      dinnerTime: assessmentSchedule.dinnerTime,
+      sleepTargetTime: assessmentSchedule.sleepTargetTime,
+    }));
+    setRemTestMsg('Synced times from your personal assessment. Click Save Schedule to apply.');
+    setTimeout(() => setRemTestMsg(''), 3500);
+  };
+
+  const handleSaveReminders = async () => {
+    if (!firebaseUser) return;
+    setSavingReminders(true);
+    try {
+      const anyEnabled =
+        reminders.eatingWindowEnabled ||
+        reminders.mealRemindersEnabled ||
+        reminders.sleepReminderEnabled;
+      if (anyEnabled && notifPerm !== 'granted') {
+        const perm = await requestNotificationPermission();
+        setNotifPerm(perm);
+      }
+      const nextNotifs = {
+        ...notifications,
+        eatingReminders: reminders.eatingWindowEnabled || reminders.mealRemindersEnabled,
+        hydrationReminders: hydration.enabled,
+      };
+      setNotifications(nextNotifs);
+      await updateUserPreferences(firebaseUser.uid, {
+        hydration,
+        reminders,
+        notifications: nextNotifs,
+      });
+      notifyRemindersUpdated();
+      setRemindersSaved(true);
+      setTimeout(() => setRemindersSaved(false), 2500);
+    } finally {
+      setSavingReminders(false);
+    }
+  };
+
+  const handleTestScheduleReminder = async (kind: 'window' | 'meal' | 'sleep') => {
+    setRemTestMsg('');
+    const perm = await requestNotificationPermission();
+    setNotifPerm(perm);
+    if (perm !== 'granted') {
+      setRemTestMsg('Notifications are blocked in your browser settings.');
+      return;
+    }
+    let ok = false;
+    if (kind === 'window') {
+      ok = await showBodyflowNotification(
+        'BODYFLOW · Eating Window Open',
+        `Window: ${reminders.windowOpenTime} – ${reminders.windowCloseTime}${
+          reminders.preCloseWarningMinutes > 0
+            ? ` (${reminders.preCloseWarningMinutes}m pre-close heads-up)`
+            : ''
+        }`,
+        'bodyflow-test-window'
+      );
+    } else if (kind === 'meal') {
+      ok = await showBodyflowNotification(
+        'BODYFLOW · Meal Time Check',
+        `Meals scheduled at ${reminders.breakfastTime}, ${reminders.lunchTime}, and ${reminders.dinnerTime}.`,
+        'bodyflow-test-meal'
+      );
+    } else {
+      ok = await showBodyflowNotification(
+        'BODYFLOW · Sleep Wind-Down',
+        `Bedtime (${reminders.sleepTargetTime}) is in ${reminders.sleepLeadMinutes} min. Dim screens and unwind for recovery.`,
+        'bodyflow-test-sleep'
+      );
+    }
+    setRemTestMsg(ok ? 'Test notification sent!' : 'Could not show notification on this device.');
+    setTimeout(() => setRemTestMsg(''), 3000);
   };
 
   const handleTestHydration = async () => {
@@ -298,10 +445,12 @@ export default function ProfilePage() {
           dailyCalorieTarget: dailyCalorieTarget ? Number(dailyCalorieTarget) : null,
           weeklyActivityTargetMin: weeklyActivityTargetMin ? Number(weeklyActivityTargetMin) : null,
           hydration,
+          reminders,
           selectedNutrients,
           notifications,
         }),
       ]);
+      notifyRemindersUpdated();
       await refreshProfile();
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
@@ -829,71 +978,351 @@ export default function ProfilePage() {
           </div>
         </Card>
 
-        {/* Dashboard Key Nutrients + Reminders */}
+        {/* Eating Window, Meals & Sleep Reminders */}
         <Card padding="lg">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.65rem' }}>
-            <Sparkles size={16} />
-            <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-              Dashboard Key Nutrients
-            </h2>
-          </div>
-          <p className={styles.smallMuted} style={{ marginBottom: '0.75rem' }}>
-            Select which nutrients are highlighted on your Overview Dashboard.
-          </p>
-          <div className={styles.pillRow} style={{ marginBottom: '1.15rem' }}>
-            {(
-              [
-                { key: 'protein', label: 'Protein (g)' },
-                { key: 'carbs', label: 'Carbs (g)' },
-                { key: 'fat', label: 'Fat (g)' },
-                { key: 'hydration', label: 'Hydration (L)' },
-                { key: 'calories', label: 'Calories (kcal)' },
-              ] as { key: NutrientKey; label: string }[]
-            ).map((n) => {
-              const active = selectedNutrients.includes(n.key);
-              return (
-                <button
-                  key={n.key}
+          <div className={styles.rowBetween} style={{ marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Clock size={16} />
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                Eating Window, Meals &amp; Sleep
+              </h2>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              {assessmentSchedule && (
+                <Button
                   type="button"
-                  onClick={() => toggleNutrient(n.key)}
-                  className={styles.modulePill}
-                  style={{
-                    cursor: 'pointer',
-                    background: active ? 'var(--volt)' : undefined,
-                    color: active ? 'var(--volt-ink)' : undefined,
-                    borderColor: active ? 'var(--volt)' : undefined,
-                  }}
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleSyncFromAssessment}
                 >
-                  {active && <Check size={12} strokeWidth={3} />}
-                  <span>{n.label}</span>
-                </button>
-              );
-            })}
+                  <RefreshCw size={13} />
+                  <span>Sync Assessment</span>
+                </Button>
+              )}
+              <StatusBadge
+                tone={
+                  (reminders.eatingWindowEnabled ||
+                    reminders.mealRemindersEnabled ||
+                    reminders.sleepReminderEnabled) &&
+                  notifPerm === 'granted'
+                    ? 'completed'
+                    : 'upcoming'
+                }
+              >
+                {(reminders.eatingWindowEnabled ||
+                  reminders.mealRemindersEnabled ||
+                  reminders.sleepReminderEnabled) &&
+                notifPerm === 'granted'
+                  ? 'Active'
+                  : 'Custom'}
+              </StatusBadge>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.6rem' }}>
-            <Bell size={15} />
-            <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: 0 }}>Other Reminders</h3>
-          </div>
-          <div className={styles.pillRow}>
-            {[
-              { key: 'eatingReminders' as const, label: 'Eating rhythm' },
-              { key: 'exerciseReminders' as const, label: 'Movement / Exercise' },
-              { key: 'weeklyReviewReminders' as const, label: 'Weekly review' },
-              { key: 'optionalFastingReminders' as const, label: 'Optional fasting' },
-            ].map((item) => (
-              <label key={item.key} className={styles.modulePill} style={{ cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={notifications[item.key]}
-                  onChange={() => toggleNotif(item.key)}
+          <div className={styles.formGrid}>
+            {/* 1. Eating Window Open & Close */}
+            <div
+              style={{
+                padding: '0.85rem',
+                borderRadius: 16,
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--line-subtle)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.65rem',
+              }}
+            >
+              <div className={styles.rowBetween} style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
+                <label className={styles.modulePill} style={{ cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={reminders.eatingWindowEnabled}
+                    onChange={(e) =>
+                      setReminders((r) => ({ ...r, eatingWindowEnabled: e.target.checked }))
+                    }
+                  />
+                  <span>Eating Window Start &amp; Close</span>
+                </label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleTestScheduleReminder('window')}
+                >
+                  <span>Test</span>
+                </Button>
+              </div>
+
+              <div className={styles.grid2}>
+                <Input
+                  label="Window Opens"
+                  type="time"
+                  value={reminders.windowOpenTime}
+                  onChange={(e) =>
+                    setReminders((r) => ({ ...r, windowOpenTime: e.target.value }))
+                  }
                 />
-                <span>{item.label}</span>
-              </label>
-            ))}
+                <Input
+                  label="Window Closes"
+                  type="time"
+                  value={reminders.windowCloseTime}
+                  onChange={(e) =>
+                    setReminders((r) => ({ ...r, windowCloseTime: e.target.value }))
+                  }
+                />
+              </div>
+
+              <Select
+                label="Pre-Close Heads-Up (before closing)"
+                value={String(reminders.preCloseWarningMinutes)}
+                onChange={(e) =>
+                  setReminders((r) => ({
+                    ...r,
+                    preCloseWarningMinutes: Number(e.target.value) as 0 | 15 | 30 | 45,
+                  }))
+                }
+                options={[
+                  { value: '0', label: 'Off (only open & close)' },
+                  { value: '15', label: '15 min before close' },
+                  { value: '30', label: '30 min before close (Recommended)' },
+                  { value: '45', label: '45 min before close' },
+                ]}
+              />
+
+              {assessmentSchedule && !assessmentSchedule.fastingAllowed && (
+                <span className={styles.smallMuted}>
+                  Safety note: Closing/fasting alerts are paused based on your assessment health
+                  profile. Opening meal nudges remain available.
+                </span>
+              )}
+            </div>
+
+            {/* 2. Meal Time Nudges */}
+            <div
+              style={{
+                padding: '0.85rem',
+                borderRadius: 16,
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--line-subtle)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.65rem',
+              }}
+            >
+              <div className={styles.rowBetween} style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
+                <label className={styles.modulePill} style={{ cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={reminders.mealRemindersEnabled}
+                    onChange={(e) =>
+                      setReminders((r) => ({ ...r, mealRemindersEnabled: e.target.checked }))
+                    }
+                  />
+                  <Utensils size={13} />
+                  <span>Meal Time Reminders</span>
+                </label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleTestScheduleReminder('meal')}
+                >
+                  <span>Test</span>
+                </Button>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
+                  gap: '0.55rem',
+                }}
+              >
+                <Input
+                  label="Breakfast"
+                  type="time"
+                  value={reminders.breakfastTime}
+                  onChange={(e) =>
+                    setReminders((r) => ({ ...r, breakfastTime: e.target.value }))
+                  }
+                />
+                <Input
+                  label="Lunch"
+                  type="time"
+                  value={reminders.lunchTime}
+                  onChange={(e) => setReminders((r) => ({ ...r, lunchTime: e.target.value }))}
+                />
+                <Input
+                  label="Dinner"
+                  type="time"
+                  value={reminders.dinnerTime}
+                  onChange={(e) => setReminders((r) => ({ ...r, dinnerTime: e.target.value }))}
+                />
+              </div>
+              <span className={styles.smallMuted}>
+                Smart suppression: automatically skipped if you already logged that meal today.
+              </span>
+            </div>
+
+            {/* 3. Sleep Wind-Down */}
+            <div
+              style={{
+                padding: '0.85rem',
+                borderRadius: 16,
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--line-subtle)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.65rem',
+              }}
+            >
+              <div className={styles.rowBetween} style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
+                <label className={styles.modulePill} style={{ cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={reminders.sleepReminderEnabled}
+                    onChange={(e) =>
+                      setReminders((r) => ({ ...r, sleepReminderEnabled: e.target.checked }))
+                    }
+                  />
+                  <BedDouble size={14} />
+                  <span>Sleep Wind-Down Reminder</span>
+                </label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleTestScheduleReminder('sleep')}
+                >
+                  <span>Test</span>
+                </Button>
+              </div>
+
+              <div className={styles.grid2}>
+                <Input
+                  label="Target Bedtime"
+                  type="time"
+                  value={reminders.sleepTargetTime}
+                  onChange={(e) =>
+                    setReminders((r) => ({ ...r, sleepTargetTime: e.target.value }))
+                  }
+                />
+                <Select
+                  label="Wind-Down Lead"
+                  value={String(reminders.sleepLeadMinutes)}
+                  onChange={(e) =>
+                    setReminders((r) => ({
+                      ...r,
+                      sleepLeadMinutes: Number(e.target.value) as 15 | 30 | 45 | 60,
+                    }))
+                  }
+                  options={[
+                    { value: '15', label: '15 min before sleep' },
+                    { value: '30', label: '30 min before sleep' },
+                    { value: '45', label: '45 min before sleep' },
+                    { value: '60', label: '60 min before sleep' },
+                  ]}
+                />
+              </div>
+            </div>
+
+            <div className={styles.pillRow}>
+              <Button
+                type="button"
+                variant={remindersSaved ? 'sage' : 'primary'}
+                size="sm"
+                loading={savingReminders}
+                onClick={handleSaveReminders}
+              >
+                {remindersSaved ? (
+                  <>
+                    <CheckCircle2 size={14} />
+                    <span>Schedule Saved</span>
+                  </>
+                ) : (
+                  <span>Save Reminder Schedule</span>
+                )}
+              </Button>
+            </div>
+            {remTestMsg && <span className={styles.smallMuted}>{remTestMsg}</span>}
           </div>
         </Card>
       </div>
+
+      {/* Dashboard Key Nutrients + General Preferences */}
+      <Card padding="lg">
+        <div className={styles.grid2}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.55rem' }}>
+              <Sparkles size={16} />
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                Dashboard Key Nutrients
+              </h2>
+            </div>
+            <p className={styles.smallMuted} style={{ marginBottom: '0.7rem' }}>
+              Select which nutrients are highlighted on your Overview Dashboard.
+            </p>
+            <div className={styles.pillRow}>
+              {(
+                [
+                  { key: 'protein', label: 'Protein (g)' },
+                  { key: 'carbs', label: 'Carbs (g)' },
+                  { key: 'fat', label: 'Fat (g)' },
+                  { key: 'hydration', label: 'Hydration (L)' },
+                  { key: 'calories', label: 'Calories (kcal)' },
+                ] as { key: NutrientKey; label: string }[]
+              ).map((n) => {
+                const active = selectedNutrients.includes(n.key);
+                return (
+                  <button
+                    key={n.key}
+                    type="button"
+                    onClick={() => toggleNutrient(n.key)}
+                    className={styles.modulePill}
+                    style={{
+                      cursor: 'pointer',
+                      background: active ? 'var(--volt)' : undefined,
+                      color: active ? 'var(--volt-ink)' : undefined,
+                      borderColor: active ? 'var(--volt)' : undefined,
+                    }}
+                  >
+                    {active && <Check size={12} strokeWidth={3} />}
+                    <span>{n.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.55rem' }}>
+              <Bell size={15} />
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                Other Check-In Preferences
+              </h2>
+            </div>
+            <p className={styles.smallMuted} style={{ marginBottom: '0.7rem' }}>
+              Additional wellness prompts synced with your journey.
+            </p>
+            <div className={styles.pillRow}>
+              {[
+                { key: 'exerciseReminders' as const, label: 'Movement / Exercise' },
+                { key: 'weeklyReviewReminders' as const, label: 'Weekly review' },
+                { key: 'optionalFastingReminders' as const, label: 'Optional fasting' },
+              ].map((item) => (
+                <label key={item.key} className={styles.modulePill} style={{ cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={notifications[item.key]}
+                    onChange={() => toggleNotif(item.key)}
+                  />
+                  <span>{item.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Card>
 
       {/* Privacy & Data Ownership */}
       <Card padding="lg">

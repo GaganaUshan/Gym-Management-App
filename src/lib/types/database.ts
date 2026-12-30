@@ -58,6 +58,25 @@ export interface HydrationSettings {
   endTime: string; // HH:mm
 }
 
+export interface ReminderScheduleSettings {
+  // Eating window start & close
+  eatingWindowEnabled: boolean;
+  windowOpenTime: string; // HH:mm
+  windowCloseTime: string; // HH:mm
+  preCloseWarningMinutes: 0 | 15 | 30 | 45;
+
+  // Individual meal nudges
+  mealRemindersEnabled: boolean;
+  breakfastTime: string; // HH:mm
+  lunchTime: string; // HH:mm
+  dinnerTime: string; // HH:mm
+
+  // Sleep wind-down
+  sleepReminderEnabled: boolean;
+  sleepTargetTime: string; // HH:mm
+  sleepLeadMinutes: 15 | 30 | 45 | 60;
+}
+
 export interface HydrationLog {
   date: string; // YYYY-MM-DD
   totalMl: number;
@@ -84,6 +103,7 @@ export interface UserPreferences {
   weeklyActivityTargetMin?: number | null;
   planAcceptedAt?: string | null;
   hydration?: HydrationSettings;
+  reminders?: ReminderScheduleSettings;
   selectedNutrients?: NutrientKey[];
   allowOfflineCache: boolean;
   notifications: {
