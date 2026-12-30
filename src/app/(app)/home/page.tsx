@@ -3,11 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  Activity,
   ArrowRight,
+  ChevronRight,
   ClipboardList,
+  Flame,
+  Scale,
+  Sparkles,
   Target,
   Utensils,
-  Activity,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -32,12 +36,14 @@ import type {
 import { Button, Card, ProgressBar, Skeleton, StatusBadge } from '@/components/ui';
 import { MobileHomeView } from '@/components/mobile/MobileHomeView';
 import mobileStyles from '@/components/mobile/MobileViews.module.css';
+import dashStyles from '@/components/dashboard/DashboardHero.module.css';
 import styles from '../appPages.module.css';
 
 export default function HomeDashboardPage() {
   const { firebaseUser, profile } = useAuth();
   const { avatarId, setAvatarId } = useTheme();
   const selectedAvatar = getAvatarById(avatarId);
+
   const [stages, setStages] = useState<BodyJourneyStage[]>([]);
   const [goals, setGoals] = useState<FitnessGoal[]>([]);
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
@@ -83,12 +89,11 @@ export default function HomeDashboardPage() {
 
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
-  const formattedDate = now.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  const hour = now.getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const fullName = profile?.fullName || 'BODYFLOW Member';
+  const firstName = fullName.split(' ')[0];
+
   const completedCount = stages.filter((s) => s.status === 'completed').length;
   const journeyPct = stages.length > 0 ? Math.round((completedCount / stages.length) * 100) : 0;
   const focusedStage = stages.find((s) => s.stageNumber === selectedStage) || stages[0];
@@ -102,12 +107,16 @@ export default function HomeDashboardPage() {
   const activeGoalsCount = goals.filter((g) => g.status === 'active').length;
   const latestMeasurement = measurements[0];
   const displayWeight = latestMeasurement?.weightKg ?? profile?.currentWeightKg ?? null;
+  const latestWorkout = workouts[0];
 
-  const firstName = fullName.split(' ')[0];
+  // SVG Ring math (radius 52 -> circumference ~326.7)
+  const ringRadius = 52;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - journeyPct / 100);
 
   return (
     <>
-      {/* Mobile Sculpted Split-Tone View (< 900px) */}
+      {/* Mobile Sculpted Split-Tone + Pop-Out Character View (< 900px) */}
       <div className={mobileStyles.mobileOnly}>
         <MobileHomeView
           firstName={firstName}
@@ -122,223 +131,298 @@ export default function HomeDashboardPage() {
         />
       </div>
 
-      {/* Desktop 100dvh HUD View (>= 900px) */}
-      <div className={`${styles.stack} ${mobileStyles.desktopOnly} anim-fade-up`}>
-      {/* Minimalist Inline Telemetry Bar */}
-      <section className={styles.telemetryBar}>
-        <div className={styles.identityPill}>
-          <span className={styles.identityHex}>
-            {selectedAvatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={selectedAvatar.image}
-                alt={selectedAvatar.name}
-                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }}
-              />
-            ) : (
-              fullName.charAt(0).toUpperCase()
-            )}
-          </span>
-          <div>
-            <span className={styles.dateLabel} style={{ marginBottom: 0 }}>
-              {selectedAvatar ? `${selectedAvatar.name} · ${formattedDate}` : formattedDate}
-            </span>
-            <h1 style={{ fontSize: '1.05rem', fontWeight: 700 }}>{fullName}</h1>
-            {selectedAvatar && (
-              <span className={styles.smallMuted} style={{ fontSize: '0.7rem' }}>
-                {selectedAvatar.motto}
-              </span>
-            )}
-          </div>
-        </div>
+      {/* Desktop Character Pop-Out Bento HUD (>= 900px) */}
+      <div className={`${mobileStyles.desktopOnly} anim-fade-up`}>
+        <div className={dashStyles.desktopGrid}>
+          {/* LEFT COLUMN: Character Pop-Out Hero + Journey Rail + Bottom Activity Strip */}
+          <div className={dashStyles.leftCol}>
+            {/* Featured Character Pop-Out Banner */}
+            <section className={dashStyles.heroBanner}>
+              <div className={dashStyles.heroContent}>
+                <div className={dashStyles.heroBadges}>
+                  <span className={dashStyles.heroPillAccent}>
+                    <Sparkles size={11} />
+                    <span>Stage 0{focusedStage?.stageNumber ?? 1}</span>
+                  </span>
+                  <span className={dashStyles.heroPillGhost}>
+                    {selectedAvatar ? selectedAvatar.name : `${greeting}, ${firstName}`}
+                  </span>
+                </div>
 
-        <div className={styles.metricsStrip}>
-          <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Weight</span>
-            <span className={`${styles.metricValue} tabular-nums`}>
-              {displayWeight ?? '—'}
-              {displayWeight && <span className={styles.metricUnit}>kg</span>}
-            </span>
-          </div>
-          <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Today Intake</span>
-            <span className={`${styles.metricValue} tabular-nums`}>
-              {todayCalories}
-              <span className={styles.metricUnit}>kcal</span>
-            </span>
-          </div>
-          <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Week Activity</span>
-            <span className={`${styles.metricValue} tabular-nums`}>
-              {weekMinutes}
-              <span className={styles.metricUnit}>min</span>
-            </span>
-          </div>
-          <div className={styles.metricItem}>
-            <span className={styles.metricLabel}>Active Goals</span>
-            <span className={`${styles.metricValue} tabular-nums`}>0{activeGoalsCount}</span>
-          </div>
-        </div>
-      </section>
+                <h1 className={dashStyles.heroTitle}>
+                  {greeting}, {firstName}
+                </h1>
 
-      {/* Interactive Connected Node-Flow Rail for My Body Journey */}
-      <section className={styles.railWrap}>
-        <div className={styles.rowBetween}>
-          <div>
-            <span className={styles.dateLabel}>My Body Journey</span>
-            <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-              Interactive Stage Flow
-            </h2>
-          </div>
-          <Link href="/journey">
-            <Button variant="secondary" size="sm">
-              <span>Full Timeline</span>
-              <ArrowRight size={14} />
-            </Button>
-          </Link>
-        </div>
+                <p className={dashStyles.heroMotto}>
+                  {selectedAvatar
+                    ? `"${selectedAvatar.motto}" — ${selectedAvatar.series}`
+                    : 'Choose your Motivation Character in Profile & Settings to personalize your dashboard.'}
+                </p>
 
-        {loading ? (
-          <Skeleton height={140} />
-        ) : (
-          <>
-            <div className={styles.railNodes} role="tablist" aria-label="Journey stages">
-              {stages.map((s) => {
-                const isSelected = s.stageNumber === selectedStage;
-                const isDone = s.status === 'completed';
-                return (
-                  <button
-                    key={s.stageKey}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setSelectedStage(s.stageNumber)}
-                    className={[
-                      styles.railNodeBtn,
-                      isDone ? styles.railNodeDone : '',
-                      isSelected ? styles.railNodeActive : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    title={s.title}
-                  >
-                    0{s.stageNumber}
-                  </button>
-                );
-              })}
-            </div>
+                <div className={dashStyles.heroActions}>
+                  <Link href="/journey" className={dashStyles.heroBtnAccent}>
+                    <span>Open Journey</span>
+                    <ArrowRight size={13} />
+                  </Link>
+                  <Link href="/profile" className={dashStyles.heroBtnGlass}>
+                    <span>{selectedAvatar ? 'Switch Character' : 'Choose Character'}</span>
+                  </Link>
+                </div>
+              </div>
 
-            {focusedStage && (
-              <Card padding="lg" className="anim-scale-in">
-                <div className={styles.rowBetween} style={{ marginBottom: '0.6rem' }}>
-                  <div>
-                    <span className={styles.dateLabel}>Stage 0{focusedStage.stageNumber}</span>
-                    <h3 style={{ fontSize: '1.15rem', fontWeight: 700 }}>{focusedStage.title}</h3>
-                  </div>
+              {selectedAvatar ? (
+                <div className={dashStyles.characterPopout} aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={selectedAvatar.image}
+                    alt={selectedAvatar.name}
+                    className={dashStyles.characterImg}
+                  />
+                </div>
+              ) : (
+                <Link href="/profile" className={dashStyles.characterFallback}>
+                  <Sparkles size={22} />
+                  <span>Pick Icon</span>
+                </Link>
+              )}
+            </section>
+
+            {/* Interactive 7-Stage Journey Card */}
+            <Card padding="md">
+              <div className={styles.rowBetween} style={{ marginBottom: '0.55rem' }}>
+                <div>
+                  <span className={styles.dateLabel}>My Body Journey</span>
+                  <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                    Stage 0{focusedStage?.stageNumber ?? 1} · {focusedStage?.title || 'Initial Assessment'}
+                  </h2>
+                </div>
+                {focusedStage && (
                   <StatusBadge tone={focusedStage.status}>
                     {focusedStage.status.replace('_', ' ')}
                   </StatusBadge>
+                )}
+              </div>
+
+              {loading ? (
+                <Skeleton height={86} />
+              ) : (
+                <>
+                  <div className={styles.railNodes} role="tablist" aria-label="Journey stages">
+                    {stages.map((s) => {
+                      const isSelected = s.stageNumber === selectedStage;
+                      const isDone = s.status === 'completed';
+                      return (
+                        <button
+                          key={s.stageKey}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          onClick={() => setSelectedStage(s.stageNumber)}
+                          className={[
+                            styles.railNodeBtn,
+                            isDone ? styles.railNodeDone : '',
+                            isSelected ? styles.railNodeActive : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                          title={s.title}
+                        >
+                          0{s.stageNumber}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div style={{ marginTop: '0.55rem' }}>
+                    <ProgressBar
+                      value={journeyPct}
+                      label={`Journey Progress · ${completedCount} of 7 stages completed`}
+                    />
+                  </div>
+
+                  <div className={styles.actionsRow} style={{ marginTop: '0.75rem' }}>
+                    {focusedStage?.stageNumber === 1 && (
+                      <Link href="/onboarding">
+                        <Button variant="primary" size="sm">
+                          <ClipboardList size={14} />
+                          <span>{profile?.onboardingCompleted ? 'Update Assessment' : 'Start Assessment'}</span>
+                        </Button>
+                      </Link>
+                    )}
+                    {focusedStage?.stageNumber === 2 && (
+                      <Link href="/goals">
+                        <Button variant="primary" size="sm">
+                          <Target size={14} />
+                          <span>Manage Goals</span>
+                        </Button>
+                      </Link>
+                    )}
+                    {focusedStage?.stageNumber === 3 && (
+                      <Link href="/nutrition">
+                        <Button variant="primary" size="sm">
+                          <Utensils size={14} />
+                          <span>Open Nutrition</span>
+                        </Button>
+                      </Link>
+                    )}
+                    {focusedStage && focusedStage.stageNumber >= 4 && (
+                      <Link href="/journey">
+                        <Button variant="primary" size="sm">
+                          <ArrowRight size={14} />
+                          <span>Open {focusedStage.title}</span>
+                        </Button>
+                      </Link>
+                    )}
+                  </div>
+                </>
+              )}
+            </Card>
+
+            {/* Bottom Sleek Status Strip */}
+            <div className={dashStyles.bottomStrip}>
+              <div className={dashStyles.quickLeft}>
+                <span className={dashStyles.quickIconHex}>
+                  <Activity size={16} />
+                </span>
+                <div>
+                  <span className={dashStyles.quickTitle}>
+                    {latestWorkout ? latestWorkout.title : 'Ready for today’s session'}
+                  </span>
+                  <span className={dashStyles.quickSub}>
+                    {latestWorkout
+                      ? `${latestWorkout.date} · ${latestWorkout.durationMinutes} min · ${latestWorkout.category}`
+                      : 'Log a meal or movement session to keep your rhythm going.'}
+                  </span>
                 </div>
-
-                <p className={styles.muted} style={{ marginBottom: '1rem', maxWidth: 620 }}>
-                  {focusedStage.description}
-                </p>
-
-                <ProgressBar
-                  value={journeyPct}
-                  label={`Journey Progress · ${completedCount} of 7 stages completed`}
-                />
-
-                <div className={styles.actionsRow}>
-                  {focusedStage.stageNumber === 1 && (
-                    <Link href="/onboarding">
-                      <Button variant="primary" size="sm">
-                        <ClipboardList size={14} />
-                        <span>
-                          {profile?.onboardingCompleted ? 'Update Assessment' : 'Start Assessment'}
-                        </span>
-                      </Button>
-                    </Link>
-                  )}
-                  {focusedStage.stageNumber === 2 && (
-                    <Link href="/goals">
-                      <Button variant="primary" size="sm">
-                        <Target size={14} />
-                        <span>Manage Goals</span>
-                      </Button>
-                    </Link>
-                  )}
-                  {focusedStage.stageNumber === 3 && (
-                    <Link href="/nutrition">
-                      <Button variant="primary" size="sm">
-                        <Utensils size={14} />
-                        <span>Open Nutrition &amp; Meals</span>
-                      </Button>
-                    </Link>
-                  )}
-                  {focusedStage.stageNumber >= 4 && (
-                    <Link href="/journey">
-                      <Button variant="primary" size="sm">
-                        <ArrowRight size={14} />
-                        <span>Open {focusedStage.title}</span>
-                      </Button>
-                    </Link>
-                  )}
-                  <Link href="/journey">
-                    <Button variant="secondary" size="sm">
-                      <span>View Full Journey</span>
-                    </Button>
-                  </Link>
-                </div>
-              </Card>
-            )}
-          </>
-        )}
-      </section>
-
-      {/* Airy Lower Row: Live Progress Snapshot + Live Daily Ecosystem */}
-      <section className={styles.grid2}>
-        <Card padding="md">
-          <div className={styles.rowBetween} style={{ marginBottom: '0.45rem' }}>
-            <div>
-              <span className={styles.dateLabel}>Progress Snapshot</span>
-              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-                Measurements &amp; Trends
-              </h2>
+              </div>
+              <div style={{ display: 'flex', gap: '0.45rem' }}>
+                <Link href="/nutrition">
+                  <Button variant="secondary" size="sm">
+                    Log Meal
+                  </Button>
+                </Link>
+                <Link href="/activity">
+                  <Button variant="sage" size="sm">
+                    Log Activity
+                  </Button>
+                </Link>
+              </div>
             </div>
-            <Link href="/progress">
-              <Button variant="secondary" size="sm">
-                Log Entry
-              </Button>
-            </Link>
           </div>
-          <p className={styles.muted}>
-            {latestMeasurement
-              ? `Latest check-in (${latestMeasurement.recordedOn}): ${latestMeasurement.weightKg ? `${latestMeasurement.weightKg} kg` : ''}${latestMeasurement.waistCm ? ` · Waist ${latestMeasurement.waistCm} cm` : ''}. ${measurements.length} total entries recorded.`
-              : 'No measurements logged yet. Record your first weight or waist check-in to start building your trend curve.'}
-          </p>
-        </Card>
 
-        <Card padding="md">
-          <span className={styles.dateLabel}>Daily Tracking</span>
-          <h2 className={styles.sectionTitle}>Nutrition &amp; Activity</h2>
-          <p className={styles.muted} style={{ marginBottom: '0.8rem' }}>
-            Log Sri Lankan &amp; global meals or record your daily movement sessions.
-          </p>
-          <div className={styles.pillRow}>
-            <Link href="/nutrition" className={styles.modulePill}>
-              <Utensils size={14} />
-              <span>Nutrition</span>
-              <StatusBadge tone="in_progress">{todayCalories} kcal</StatusBadge>
-            </Link>
-            <Link href="/activity" className={styles.modulePill}>
-              <Activity size={14} />
-              <span>Activity</span>
-              <StatusBadge tone="in_progress">{weekMinutes} min</StatusBadge>
-            </Link>
+          {/* RIGHT COLUMN: Quick-Action Stack + Your Statistics Ring */}
+          <div className={dashStyles.rightCol}>
+            <div className={dashStyles.quickStack}>
+              <Link href="/nutrition" className={dashStyles.quickRow}>
+                <div className={dashStyles.quickLeft}>
+                  <span className={dashStyles.quickIconHex}>
+                    <Utensils size={16} />
+                  </span>
+                  <div>
+                    <span className={dashStyles.quickTitle}>Nutrition &amp; Meals</span>
+                    <span className={dashStyles.quickSub}>{todayCalories} kcal logged today</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} color="var(--text-muted)" />
+              </Link>
+
+              <Link href="/activity" className={dashStyles.quickRow}>
+                <div className={dashStyles.quickLeft}>
+                  <span className={dashStyles.quickIconHex}>
+                    <Activity size={16} />
+                  </span>
+                  <div>
+                    <span className={dashStyles.quickTitle}>Activity &amp; Movement</span>
+                    <span className={dashStyles.quickSub}>{weekMinutes} min in last 7 days</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} color="var(--text-muted)" />
+              </Link>
+
+              <Link href="/goals" className={dashStyles.quickRow}>
+                <div className={dashStyles.quickLeft}>
+                  <span className={dashStyles.quickIconHex}>
+                    <Target size={16} />
+                  </span>
+                  <div>
+                    <span className={dashStyles.quickTitle}>Goal Architecture</span>
+                    <span className={dashStyles.quickSub}>0{activeGoalsCount} active goals</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} color="var(--text-muted)" />
+              </Link>
+            </div>
+
+            {/* Your Statistics Ring Card */}
+            <section className={dashStyles.statsCard}>
+              <div className={dashStyles.statsHeader}>
+                <span>Your Statistics</span>
+                <Link href="/progress" aria-label="View full progress" style={{ color: 'var(--volt)' }}>
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+
+              <div className={dashStyles.ringWrap}>
+                <svg className={dashStyles.ringSvg} viewBox="0 0 128 128" fill="none">
+                  <circle
+                    cx="64"
+                    cy="64"
+                    r={ringRadius}
+                    stroke="rgba(255,255,255,0.12)"
+                    strokeWidth="10"
+                  />
+                  <circle
+                    cx="64"
+                    cy="64"
+                    r={ringRadius}
+                    stroke="var(--volt)"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringOffset}
+                    style={{ transition: 'stroke-dashoffset 500ms var(--ease-out-expo)' }}
+                  />
+                </svg>
+                <div className={dashStyles.ringCenter}>
+                  <span className={dashStyles.ringLabel}>Journey</span>
+                  <span className={`${dashStyles.ringValue} tabular-nums`}>
+                    {completedCount}/7
+                  </span>
+                </div>
+              </div>
+
+              <div className={dashStyles.statsFoot}>
+                <div className={dashStyles.statBubble}>
+                  <span className={dashStyles.statCircle}>
+                    <Scale size={14} />
+                  </span>
+                  <span className={`${dashStyles.statBubbleVal} tabular-nums`}>
+                    {displayWeight ? `${displayWeight}kg` : '—'}
+                  </span>
+                  <span className={dashStyles.statBubbleLbl}>Weight</span>
+                </div>
+                <div className={dashStyles.statBubble}>
+                  <span className={`${dashStyles.statCircle} ${dashStyles.statCircleAccent}`}>
+                    <Flame size={14} />
+                  </span>
+                  <span className={`${dashStyles.statBubbleVal} tabular-nums`}>
+                    {todayCalories}
+                  </span>
+                  <span className={dashStyles.statBubbleLbl}>kcal</span>
+                </div>
+                <div className={dashStyles.statBubble}>
+                  <span className={dashStyles.statCircle}>
+                    <Activity size={14} />
+                  </span>
+                  <span className={`${dashStyles.statBubbleVal} tabular-nums`}>
+                    {weekMinutes}m
+                  </span>
+                  <span className={dashStyles.statBubbleLbl}>Week</span>
+                </div>
+              </div>
+            </section>
           </div>
-        </Card>
-      </section>
+        </div>
       </div>
     </>
   );
