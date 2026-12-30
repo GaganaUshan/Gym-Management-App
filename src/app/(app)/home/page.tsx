@@ -30,6 +30,8 @@ import type {
   WorkoutLog,
 } from '@/lib/types/database';
 import { Button, Card, ProgressBar, Skeleton, StatusBadge } from '@/components/ui';
+import { MobileHomeView } from '@/components/mobile/MobileHomeView';
+import mobileStyles from '@/components/mobile/MobileViews.module.css';
 import styles from '../appPages.module.css';
 
 export default function HomeDashboardPage() {
@@ -101,8 +103,27 @@ export default function HomeDashboardPage() {
   const latestMeasurement = measurements[0];
   const displayWeight = latestMeasurement?.weightKg ?? profile?.currentWeightKg ?? null;
 
+  const firstName = fullName.split(' ')[0];
+
   return (
-    <div className={`${styles.stack} anim-fade-up`}>
+    <>
+      {/* Mobile Sculpted Split-Tone View (< 900px) */}
+      <div className={mobileStyles.mobileOnly}>
+        <MobileHomeView
+          firstName={firstName}
+          selectedAvatar={selectedAvatar}
+          todayCalories={todayCalories}
+          weekMinutes={weekMinutes}
+          completedCount={completedCount}
+          journeyPct={journeyPct}
+          focusedStage={focusedStage}
+          meals={meals}
+          workouts={workouts}
+        />
+      </div>
+
+      {/* Desktop 100dvh HUD View (>= 900px) */}
+      <div className={`${styles.stack} ${mobileStyles.desktopOnly} anim-fade-up`}>
       {/* Minimalist Inline Telemetry Bar */}
       <section className={styles.telemetryBar}>
         <div className={styles.identityPill}>
@@ -318,6 +339,7 @@ export default function HomeDashboardPage() {
           </div>
         </Card>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

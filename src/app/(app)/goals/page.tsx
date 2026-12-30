@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDownUp,
   CheckCircle2,
   PauseCircle,
   PlayCircle,
@@ -20,6 +21,7 @@ import {
 import { validateWeightGoalSafety } from '@/lib/calculations/bodyMetrics';
 import type { FitnessGoal, GoalStatus, GoalType } from '@/lib/types/database';
 import { Button, Card, Input, Select, StatusBadge } from '@/components/ui';
+import mobileStyles from '@/components/mobile/MobileViews.module.css';
 import styles from '../appPages.module.css';
 
 const GOAL_LABELS: Record<GoalType, string> = {
@@ -98,10 +100,86 @@ export default function GoalsPage() {
 
   const activeCount = goals.filter((g) => g.status === 'active').length;
   const completedCount = goals.filter((g) => g.status === 'completed').length;
+  const primaryActive = goals.find((g) => g.status === 'active') || goals[0] || null;
 
   return (
     <div className={`${styles.stack} anim-fade-up`}>
-      <section className={styles.telemetryBar}>
+      {/* Mobile Obsidian Paired-Card Hero (< 900px, Right Reference Inspiration) */}
+      <div className={mobileStyles.mobileOnly}>
+        <div className={mobileStyles.obsidianShell}>
+          <div className={mobileStyles.miniTiles}>
+            <div className={mobileStyles.miniTile}>
+              <span className={mobileStyles.miniTileLabel}>Active Goals</span>
+              <span className={`${mobileStyles.miniTileVal} tabular-nums`}>
+                0{activeCount} active
+              </span>
+            </div>
+            <div className={mobileStyles.miniTile}>
+              <span className={mobileStyles.miniTileLabel}>Weekly Target</span>
+              <span className={`${mobileStyles.miniTileVal} tabular-nums`}>
+                {primaryActive?.weeklyExerciseMinutes ?? 150} min
+              </span>
+              <div className={mobileStyles.miniHatched}>
+                <div
+                  className={mobileStyles.miniHatchedFill}
+                  style={{ width: activeCount > 0 ? '68%' : '18%' }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className={mobileStyles.pairedStack}>
+            <div className={mobileStyles.pairTop}>
+              <span className={mobileStyles.pairLabel}>Current Baseline</span>
+              <div className={styles.rowBetween}>
+                <span className={`${mobileStyles.pairBig} tabular-nums`}>
+                  {profile?.currentWeightKg ? `${profile.currentWeightKg} kg` : 'Not set'}
+                </span>
+                <span style={{ fontSize: '0.74rem', opacity: 0.7 }}>
+                  {profile?.heightCm ? `${profile.heightCm} cm` : 'Complete Assessment'}
+                </span>
+              </div>
+            </div>
+
+            <span className={mobileStyles.pairBridge} aria-hidden="true">
+              <ArrowDownUp size={16} />
+            </span>
+
+            <div className={mobileStyles.pairBottom}>
+              <span className={mobileStyles.pairLabel}>Active Target</span>
+              <div className={styles.rowBetween}>
+                <span className={`${mobileStyles.pairBig} tabular-nums`}>
+                  {primaryActive?.targetWeightKg
+                    ? `${primaryActive.targetWeightKg} kg`
+                    : primaryActive
+                      ? GOAL_LABELS[primaryActive.goalType]
+                      : 'Set a Goal'}
+                </span>
+                {primaryActive?.targetDate && (
+                  <span style={{ fontSize: '0.74rem', fontWeight: 600 }}>
+                    By {primaryActive.targetDate}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className={mobileStyles.whitePillCta}
+            onClick={() => {
+              document
+                .getElementById('goal-form-section')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          >
+            <Plus size={16} />
+            <span>Configure Goal</span>
+          </button>
+        </div>
+      </div>
+
+      <section className={`${styles.telemetryBar} ${mobileStyles.desktopOnly}`}>
         <div>
           <span className={styles.dateLabel}>Stage 02 · Goal Architecture</span>
           <h1 className={styles.pageTitle}>Goals</h1>
@@ -123,7 +201,7 @@ export default function GoalsPage() {
         </div>
       </section>
 
-      <div className={styles.grid2}>
+      <div id="goal-form-section" className={styles.grid2}>
         {/* Create Goal Form */}
         <Card padding="lg">
           <h2 className={styles.sectionTitle} style={{ marginBottom: '0.85rem' }}>
