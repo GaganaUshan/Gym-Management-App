@@ -7,12 +7,12 @@ import { getAssessment, getGoals, getMealLogs } from '@/services/bodyflowService
 import { buildNutritionPlan } from '@/lib/calculations/nutritionEngine';
 import type { HydrationSettings, ReminderScheduleSettings } from '@/lib/types/database';
 
-const LAST_NOTIFIED_KEY = 'bodyflow_last_hydration_notify';
+const DEFAULT_HYDRATION_CADENCE_MIN = 60;
 
 export const DEFAULT_HYDRATION: HydrationSettings = {
   enabled: false,
   dailyTargetMl: 2500,
-  intervalMinutes: 60,
+  intervalMinutes: DEFAULT_HYDRATION_CADENCE_MIN,
   startTime: '08:00',
   endTime: '21:00',
 };
@@ -39,13 +39,37 @@ function parseHHMMToMinutes(hhmm: string): number | null {
   return parts[0] * 60 + parts[1];
 }
 
-function isWithinTimeWindow(startHHMM: string, endHHMM: string): boolean {
-  const now = new Date();
-  const curMin = now.getHours() * 60 + now.getMinutes();
+export function formatMinutes12h(totalMin: number): string {
+  const wrapped = ((totalMin % 1440) + 1440) % 1440;
+  const h = Math.floor(wrapped / 60);
+  const m = wrapped % 60;
+  const period = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
+/**
+ * Builds exact hourly reminder timestamps (in minutes from midnight)
+ * starting at startHHMM and stepping every 60 minutes until endHHMM (inclusive).
+ */
+export function getHourlyHydrationSlots(startHHMM: string, endHHMM: string): number[] {
   const startMin = parseHHMMToMinutes(startHHMM);
   const endMin = parseHHMMToMinutes(endHHMM);
-  if (startMin === null || endMin === null) return true;
-  return curMin >= startMin && curMin <= endMin;
+  if (startMin === null || endMin === null) return [];
+
+  const slots: number[] = [];
+  if (endMin >= startMin) {
+    for (let m = startMin; m <= endMin && slots.length < 24; m += 60) {
+      slots.push(m);
+    }
+  } else {
+    // Handles overnight range (e.g. 22:00 to 06:00)
+    const span = 1440 - startMin + endMin;
+    for (let offset = 0; offset <= span && slots.length < 24; offset += 60) {
+      slots.push((startMin + offset) % 1440);
+    }
+  }
+  return slots;
 }
 
 /**
@@ -181,17 +205,24 @@ export function HydrationReminderManager() {
       const now = new Date();
       const curMin = now.getHours() * 60 + now.getMinutes();
 
-      // 1. Hydration interval reminder
-      if (
-        activeHydration.enabled &&
-        isWithinTimeWindow(activeHydration.startTime, activeHydration.endTime)
-      ) {
-        const intervalMs = Math.max(15, activeHydration.intervalMinutes) * 60 * 1000;
-        const lastTs = Number(localStorage.getItem(LAST_NOTIFIED_KEY) || '0');
-        if (Date.now() - lastTs >= intervalMs) {
-          const sent = await showHydrationNotification();
-          if (sent) {
-            localStorage.setItem(LAST_NOTIFIED_KEY, String(Date.now()));
+      // 1. Hourly Hydration reminders across the configured active period
+      if (activeHydration.enabled) {
+        const slots = getHourlyHydrationSlots(activeHydration.startTime, activeHydration.endTime);
+        const perHourMl = Math.max(
+          150,
+          Math.round(activeHydration.dailyTargetMl / Math.max(1, slots.length) / 25) * 25
+        );
+        for (const slotMin of slots) {
+          const slotKey = `hydration_slot_${slotMin}`;
+          if (isInTriggerWindow(curMin, slotMin, 15) && !hasSentToday(slotKey)) {
+            const sent = await showHydrationNotification(
+              `BODYFLOW · Hourly Hydration (${formatMinutes12h(slotMin)})`,
+              `Drink ~${perHourMl} ml of water to stay on track for your ${(
+                activeHydration.dailyTargetMl / 1000
+              ).toFixed(1)} L daily goal.`
+            );
+            if (sent) markSentToday(slotKey);
+            break;
           }
         }
       }

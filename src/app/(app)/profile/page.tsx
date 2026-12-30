@@ -30,6 +30,8 @@ import { processCustomCharacterImage } from '@/lib/image/removeBg';
 import {
   DEFAULT_HYDRATION,
   DEFAULT_REMINDERS,
+  formatMinutes12h,
+  getHourlyHydrationSlots,
   notifyRemindersUpdated,
   requestNotificationPermission,
   showBodyflowNotification,
@@ -387,12 +389,34 @@ export default function ProfilePage() {
       setTestSentMsg('Notifications are blocked in your browser settings.');
       return;
     }
+    const slots = getHourlyHydrationSlots(hydration.startTime, hydration.endTime);
+    const perHourMl = Math.max(
+      150,
+      Math.round(hydration.dailyTargetMl / Math.max(1, slots.length) / 25) * 25
+    );
     const ok = await showHydrationNotification(
-      'BODYFLOW · Test Hydration Reminder',
-      `Target: ${(hydration.dailyTargetMl / 1000).toFixed(1)} L/day · Every ${hydration.intervalMinutes} min (${hydration.startTime}–${hydration.endTime})`
+      'BODYFLOW · Hourly Hydration Check',
+      `Drink ~${perHourMl} ml · Hourly from ${hydration.startTime} to ${hydration.endTime} (${slots.length} reminders/day for ${(hydration.dailyTargetMl / 1000).toFixed(1)} L).`
     );
     setTestSentMsg(ok ? 'Test reminder sent!' : 'Could not show notification on this device.');
     setTimeout(() => setTestSentMsg(''), 3000);
+  };
+
+  const handleSaveHydration = async () => {
+    if (!firebaseUser) return;
+    const normalized: HydrationSettings = { ...hydration, intervalMinutes: 60 };
+    setHydration(normalized);
+    if (normalized.enabled && notifPerm !== 'granted') {
+      const perm = await requestNotificationPermission();
+      setNotifPerm(perm);
+    }
+    await updateUserPreferences(firebaseUser.uid, {
+      hydration: normalized,
+      notifications: { ...notifications, hydrationReminders: normalized.enabled },
+    });
+    notifyRemindersUpdated();
+    setTestSentMsg('Hourly hydration schedule saved!');
+    setTimeout(() => setTestSentMsg(''), 2500);
   };
 
   const handleAvatarPick = (nextId: string | null) => {
@@ -904,60 +928,93 @@ export default function ProfilePage() {
           </div>
 
           <div className={styles.formGrid}>
-            <div className={styles.grid2}>
-              <Select
-                label="Daily Water Goal"
-                value={String(hydration.dailyTargetMl)}
-                onChange={(e) =>
-                  setHydration((h) => ({ ...h, dailyTargetMl: Number(e.target.value) }))
-                }
-                options={[
-                  { value: '2000', label: '2.0 L (8 glasses)' },
-                  { value: '2500', label: '2.5 L (10 glasses)' },
-                  { value: '3000', label: '3.0 L (12 glasses)' },
-                  { value: '3500', label: '3.5 L (14 glasses)' },
-                ]}
-              />
-              <Select
-                label="Reminder Interval"
-                value={String(hydration.intervalMinutes)}
-                onChange={(e) =>
-                  setHydration((h) => ({ ...h, intervalMinutes: Number(e.target.value) }))
-                }
-                options={[
-                  { value: '45', label: 'Every 45 min' },
-                  { value: '60', label: 'Every 60 min' },
-                  { value: '90', label: 'Every 90 min' },
-                  { value: '120', label: 'Every 2 hours' },
-                ]}
-              />
-            </div>
+            <Select
+              label="Daily Water Goal"
+              value={String(hydration.dailyTargetMl)}
+              onChange={(e) =>
+                setHydration((h) => ({
+                  ...h,
+                  intervalMinutes: 60,
+                  dailyTargetMl: Number(e.target.value),
+                }))
+              }
+              options={[
+                { value: '2000', label: '2.0 L (8 glasses)' },
+                { value: '2500', label: '2.5 L (10 glasses)' },
+                { value: '3000', label: '3.0 L (12 glasses)' },
+                { value: '3500', label: '3.5 L (14 glasses)' },
+              ]}
+            />
 
             <div className={styles.grid2}>
               <Input
                 label="Active From"
                 type="time"
                 value={hydration.startTime}
-                onChange={(e) => setHydration((h) => ({ ...h, startTime: e.target.value }))}
+                onChange={(e) =>
+                  setHydration((h) => ({ ...h, intervalMinutes: 60, startTime: e.target.value }))
+                }
               />
               <Input
                 label="Active Until"
                 type="time"
                 value={hydration.endTime}
-                onChange={(e) => setHydration((h) => ({ ...h, endTime: e.target.value }))}
+                onChange={(e) =>
+                  setHydration((h) => ({ ...h, intervalMinutes: 60, endTime: e.target.value }))
+                }
               />
             </div>
+
+            {(() => {
+              const slots = getHourlyHydrationSlots(hydration.startTime, hydration.endTime);
+              const perHourMl = Math.max(
+                150,
+                Math.round(hydration.dailyTargetMl / Math.max(1, slots.length) / 25) * 25
+              );
+              const preview =
+                slots.length > 3
+                  ? `${formatMinutes12h(slots[0])}, ${formatMinutes12h(slots[1])} … ${formatMinutes12h(
+                      slots[slots.length - 1]
+                    )}`
+                  : slots.map(formatMinutes12h).join(', ');
+              return (
+                <div
+                  style={{
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: 14,
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--line-subtle)',
+                    fontSize: '0.78rem',
+                    color: 'var(--text-secondary)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.2rem',
+                  }}
+                >
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    Hourly Schedule · {slots.length} reminders/day (~{perHourMl} ml/hr)
+                  </strong>
+                  <span>{preview || 'Select a valid time period'}</span>
+                </div>
+              );
+            })()}
 
             <label className={styles.modulePill} style={{ cursor: 'pointer', width: 'fit-content' }}>
               <input
                 type="checkbox"
                 checked={hydration.enabled}
-                onChange={(e) => setHydration((h) => ({ ...h, enabled: e.target.checked }))}
+                onChange={(e) =>
+                  setHydration((h) => ({ ...h, intervalMinutes: 60, enabled: e.target.checked }))
+                }
               />
-              <span>Enable scheduled hydration reminders</span>
+              <span>Send hourly hydration reminders in this period</span>
             </label>
 
             <div className={styles.pillRow}>
+              <Button type="button" variant="primary" size="sm" onClick={handleSaveHydration}>
+                <CheckCircle2 size={14} />
+                <span>Save Hydration Schedule</span>
+              </Button>
               <Button type="button" variant="sage" size="sm" onClick={handleEnablePush}>
                 <Bell size={14} />
                 <span>
@@ -971,9 +1028,8 @@ export default function ProfilePage() {
 
             {testSentMsg && <span className={styles.smallMuted}>{testSentMsg}</span>}
             <p className={styles.smallMuted}>
-              Click <strong>Save All Settings</strong> above to persist your custom hydration
-              schedule. Reminders fire while BODYFLOW is open; background push when closed requires
-              a server push worker.
+              Fires once every hour starting from your Active From time until Active Until while
+              BODYFLOW is open.
             </p>
           </div>
         </Card>
