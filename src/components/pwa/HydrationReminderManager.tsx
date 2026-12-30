@@ -39,20 +39,24 @@ export async function showHydrationNotification(
   if (typeof window === 'undefined' || !('Notification' in window)) return false;
   if (Notification.permission !== 'granted') return false;
 
+  const origin = window.location.origin;
+  const iconUrl = `${origin}/icons/icon-192.png?v=2`;
+  const badgeUrl = `${origin}/icons/badge-96.png`;
+
   try {
     if ('serviceWorker' in navigator) {
       const reg = await navigator.serviceWorker.ready;
       if (reg && 'showNotification' in reg) {
         await reg.showNotification(title, {
           body,
-          icon: '/icons/icon-192.png',
-          badge: '/icons/icon-192.png',
+          icon: iconUrl,
+          badge: badgeUrl,
           tag: 'bodyflow-hydration',
         });
         return true;
       }
     }
-    new Notification(title, { body, icon: '/icons/icon-192.png' });
+    new Notification(title, { body, icon: iconUrl });
     return true;
   } catch {
     return false;

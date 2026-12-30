@@ -1,8 +1,9 @@
-const CACHE_NAME = 'bodyflow-shell-v4';
+const CACHE_NAME = 'bodyflow-shell-v5';
 const SHELL_ASSETS = [
   '/offline/',
   '/manifest.webmanifest',
   '/icons/bodyflow-logo.png',
+  '/icons/badge-96.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
