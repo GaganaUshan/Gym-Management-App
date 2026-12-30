@@ -41,16 +41,77 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [avatarId, setAvatarIdState] = useState<string | null>(null);
   const [customAvatar, setCustomAvatarState] = useState<CustomMotivationAvatar | null>(null);
 
-  const applyToDom = useCallback((t: ThemeMode, a: AccentPreset, rm: boolean) => {
+  const updateDynamicFavicon = useCallback((accentPreset: AccentPreset) => {
     if (typeof document === 'undefined') return;
-    document.documentElement.setAttribute('data-theme', t);
-    document.documentElement.setAttribute('data-accent', a);
-    document.documentElement.setAttribute('data-reduced-motion', rm ? 'true' : 'false');
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute('content', t === 'dark' ? '#0A0B0B' : '#3E403E');
-    }
+    const hex = ACCENT_OPTIONS.find((o) => o.id === accentPreset)?.hex || '#E8FF47';
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const size = 64;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // Dark graphite rounded badge background
+        ctx.fillStyle = '#191B19';
+        const r = 14;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.arcTo(size, 0, size, size, r);
+        ctx.arcTo(size, size, 0, size, r);
+        ctx.arcTo(0, size, 0, 0, r);
+        ctx.arcTo(0, 0, size, 0, r);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tint the lotus mask into the chosen accent color on a temp canvas
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = size;
+        maskCanvas.height = size;
+        const mctx = maskCanvas.getContext('2d');
+        if (!mctx) return;
+        const pad = 10;
+        mctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
+        mctx.globalCompositeOperation = 'source-in';
+        mctx.fillStyle = hex;
+        mctx.fillRect(0, 0, size, size);
+
+        ctx.drawImage(maskCanvas, 0, 0);
+        const dataUrl = canvas.toDataURL('image/png');
+
+        let link = document.querySelector<HTMLLinkElement>('link[data-bodyflow-dynamic-icon="true"]');
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'icon';
+          link.type = 'image/png';
+          link.setAttribute('data-bodyflow-dynamic-icon', 'true');
+          document.head.appendChild(link);
+        }
+        link.href = dataUrl;
+      } catch {
+        // ignore canvas errors
+      }
+    };
+    img.src = '/icons/bodyflow-logo.png';
   }, []);
+
+  const applyToDom = useCallback(
+    (t: ThemeMode, a: AccentPreset, rm: boolean) => {
+      if (typeof document === 'undefined') return;
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.setAttribute('data-accent', a);
+      document.documentElement.setAttribute('data-reduced-motion', rm ? 'true' : 'false');
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', t === 'dark' ? '#0A0B0B' : '#3E403E');
+      }
+      updateDynamicFavicon(a);
+    },
+    [updateDynamicFavicon]
+  );
 
   useEffect(() => {
     try {

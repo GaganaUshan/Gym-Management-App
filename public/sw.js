@@ -1,12 +1,12 @@
-const CACHE_NAME = 'bodyflow-shell-v5';
+const CACHE_NAME = 'bodyflow-shell-v6';
 const SHELL_ASSETS = [
   '/offline/',
   '/manifest.webmanifest',
   '/icons/bodyflow-logo.png',
   '/icons/badge-96.png',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/apple-touch-icon.png',
+  '/icons/icon-192.png?v=3',
+  '/icons/icon-512.png?v=3',
+  '/icons/apple-touch-icon.png?v=3',
 ];
 
 self.addEventListener('install', (event) => {
@@ -54,10 +54,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static app icons & manifest
+  // Network-first for static app icons & manifest so updated PWA icons always propagate
   if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
-      caches.match(request).then((cached) => cached || fetch(request))
+      fetch(request)
+        .then((res) => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          return res;
+        })
+        .catch(() => caches.match(request))
     );
   }
 });
