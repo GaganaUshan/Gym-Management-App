@@ -59,6 +59,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const selectedAvatar = resolveActiveAvatar(avatarId, customAvatar);
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  const isRegistered = Boolean(profile?.onboardingCompleted);
+  const resolvedTopPills = TOP_PILLS.map((item) =>
+    item.href === '/onboarding' && isRegistered ? { ...item, label: 'User Info' } : item
+  );
+  const resolvedMobileRail = MOBILE_QUICK_RAIL.map((item) =>
+    item.href === '/onboarding' && isRegistered ? { ...item, label: 'User Info' } : item
+  );
+
   const handleToggleTheme = () => {
     const next = theme === 'light' ? 'dark' : 'light';
     setTheme(next);
@@ -90,7 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <nav className={styles.topPills} aria-label="Workspace navigation">
-            {TOP_PILLS.map(({ href, label, icon: Icon }) => {
+            {resolvedTopPills.map(({ href, label, icon: Icon }) => {
               const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <Link
@@ -164,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className={styles.canvas}>
           {/* Mobile Horizontal Quick-Access Rail (1-tap access to Journey, Assessment, Goals) */}
           <nav className={styles.mobileQuickRail} aria-label="Quick sections">
-            {MOBILE_QUICK_RAIL.map(({ href, label, icon: Icon }) => {
+            {resolvedMobileRail.map(({ href, label, icon: Icon }) => {
               const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <Link
@@ -220,7 +228,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className={styles.sheetGrid}>
-              {[...TOP_PILLS, { href: '/profile', label: 'Profile', icon: User }, { href: '/about', label: 'About', icon: Info }].map(
+              {[...resolvedTopPills, { href: '/profile', label: 'Profile', icon: User }, { href: '/about', label: 'About', icon: Info }].map(
                 ({ href, label, icon: Icon }) => {
                   const active = pathname === href || pathname.startsWith(`${href}/`);
                   return (

@@ -7,14 +7,42 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Pencil,
   Save,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getAssessment, getGoals, saveAssessmentProgress } from '@/services/bodyflowService';
 import { validateWeightGoalSafety } from '@/lib/calculations/bodyMetrics';
 import { hasHealthTextEntry } from '@/lib/calculations/nutritionEngine';
-import { Button, Card, Input, ProgressBar, Select } from '@/components/ui';
+import { Button, Card, Input, ProgressBar, Select, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
+
+function formatOptionLabel(raw?: string | null): string {
+  if (!raw) return 'Not set';
+  const map: Record<string, string> = {
+    sri_lankan_mixed: 'Sri Lankan & Global Mixed',
+    office_study: 'Office / Study',
+    shift_work: 'Shift Work',
+    remote_flexible: 'Remote / Flexible',
+    physical_field: 'Active / Field Work',
+    '0_1': '0–1 days / week',
+    '2_3': '2–3 days / week',
+    '4_5': '4–5 days / week',
+    '6_7': '6–7 days / week',
+    prefer_not_to_say: 'Prefer not to say',
+    body_recomposition: 'Body Recomposition',
+    weight_loss: 'Weight Loss',
+    weight_gain: 'Weight Gain',
+    muscle_development: 'Muscle Development',
+    fat_reduction: 'Fat Reduction',
+    general_fitness: 'General Fitness',
+    lifestyle_consistency: 'Lifestyle Consistency',
+  };
+  if (map[raw]) return map[raw];
+  return raw
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 const STAGE_TITLES = [
   'Personal Information',
@@ -30,6 +58,8 @@ export default function OnboardingPage() {
   const router = useRouter();
 
   const [stage, setStage] = useState(1);
+  const [assessmentCompleted, setAssessmentCompleted] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
@@ -102,8 +132,12 @@ export default function OnboardingPage() {
           if (profile.country) setCountry(profile.country);
           if (profile.unitSystem) setUnitSystem(profile.unitSystem);
         }
+        const alreadyDone = Boolean(saved?.isCompleted || profile?.onboardingCompleted);
+        setAssessmentCompleted(alreadyDone);
+        setIsEditing(!alreadyDone);
+
         if (saved) {
-          // If already completed, open at Stage 01 for easy editing; otherwise resume where left off
+          // If already completed, open at Stage 01 when editing; otherwise resume where left off
           if (saved.currentStage && !saved.isCompleted) {
             setStage(saved.currentStage);
           } else {
@@ -256,8 +290,15 @@ export default function OnboardingPage() {
 
       await refreshProfile().catch(() => {});
       if (complete) {
-        const existingGoals = await getGoals(firebaseUser.uid).catch(() => []);
-        router.push(existingGoals.length > 0 ? '/journey' : '/goals');
+        if (assessmentCompleted) {
+          setIsEditing(false);
+          setStatusMsg('User info updated!');
+          setTimeout(() => setStatusMsg(''), 3000);
+        } else {
+          setAssessmentCompleted(true);
+          const existingGoals = await getGoals(firebaseUser.uid).catch(() => []);
+          router.push(existingGoals.length > 0 ? '/journey' : '/goals');
+        }
       } else {
         setStage(nextStage);
         setStatusMsg('Progress saved');
@@ -274,7 +315,163 @@ export default function OnboardingPage() {
   if (loading) {
     return (
       <div className={styles.stack}>
-        <p className={styles.muted}>Loading your saved assessment...</p>
+        <p className={styles.muted}>Loading your saved user info...</p>
+      </div>
+    );
+  }
+
+  // Read-Only User Info View for already-registered / completed users
+  if (assessmentCompleted && !isEditing) {
+    const startEditAt = (targetStage: number) => {
+      setStage(targetStage);
+      setIsEditing(true);
+    };
+
+    const infoRow = (label: string, value: string) => (
+      <div
+        key={label}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          gap: '0.75rem',
+          padding: '0.42rem 0',
+          borderBottom: '1px solid var(--line-subtle)',
+          fontSize: '0.84rem',
+        }}
+      >
+        <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
+        <strong style={{ color: 'var(--text-primary)', textAlign: 'right' }}>{value}</strong>
+      </div>
+    );
+
+    return (
+      <div className={`${styles.stack} anim-fade-up`}>
+        <section className={styles.telemetryBar}>
+          <div>
+            <span className={styles.dateLabel}>Personal Body &amp; Lifestyle Profile</span>
+            <h1 className={styles.pageTitle}>User Info</h1>
+          </div>
+
+          <div className={styles.actionsRow}>
+            {statusMsg && <StatusBadge tone="completed">{statusMsg}</StatusBadge>}
+            <Button type="button" variant="primary" size="sm" onClick={() => startEditAt(1)}>
+              <Pencil size={14} />
+              <span>Edit User Info</span>
+            </Button>
+          </div>
+        </section>
+
+        <div className={styles.grid2}>
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.65rem' }}>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                01 · Personal Info
+              </h2>
+              <Button type="button" variant="ghost" size="sm" onClick={() => startEditAt(1)}>
+                <Pencil size={13} />
+                <span>Edit</span>
+              </Button>
+            </div>
+            {infoRow('Full Name', fullName || 'Not set')}
+            {infoRow('Date of Birth', dateOfBirth || 'Not set')}
+            {infoRow('Biological Sex', formatOptionLabel(biologicalSex))}
+            {infoRow('Height', heightCm ? `${heightCm} cm` : 'Not set')}
+            {infoRow('Current Weight', currentWeightKg ? `${currentWeightKg} kg` : 'Not set')}
+            {infoRow('Waist', waistCm ? `${waistCm} cm` : 'Optional')}
+            {infoRow('Country & Units', `${country || '—'} · ${formatOptionLabel(unitSystem)}`)}
+          </Card>
+
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.65rem' }}>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                02 · Body Characteristics
+              </h2>
+              <Button type="button" variant="ghost" size="sm" onClick={() => startEditAt(2)}>
+                <Pencil size={13} />
+                <span>Edit</span>
+              </Button>
+            </div>
+            {infoRow('Current Build', formatOptionLabel(bodyBuild))}
+            {infoRow('Weight Gain Tendency', formatOptionLabel(gainTendency))}
+            {infoRow('Weight Loss Tendency', formatOptionLabel(loseTendency))}
+            {infoRow('Primary Fat Distribution', formatOptionLabel(fatArea))}
+            {infoRow('Muscle Development', formatOptionLabel(muscleLevel))}
+            {infoRow('Composition Focus', formatOptionLabel(compositionGoal))}
+          </Card>
+
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.65rem' }}>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                03 · Eating Behaviour
+              </h2>
+              <Button type="button" variant="ghost" size="sm" onClick={() => startEditAt(3)}>
+                <Pencil size={13} />
+                <span>Edit</span>
+              </Button>
+            </div>
+            {infoRow('Meals Per Day', mealsPerDay || '3')}
+            {infoRow('First Meal Time', firstMealTime || '08:00')}
+            {infoRow('Last Meal Time', lastMealTime || '20:00')}
+            {infoRow('Diet Preference', formatOptionLabel(dietPreference))}
+            {infoRow('Snacking / Sugary Drinks', `${formatOptionLabel(snacking)} · ${formatOptionLabel(sugaryDrinks)}`)}
+            {infoRow('Allergies', hasHealthTextEntry(allergies) ? allergies : 'None')}
+            {infoRow('Favourite Foods', favouriteFoods || 'Not set')}
+          </Card>
+
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.65rem' }}>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                04 · Lifestyle &amp; Rest
+              </h2>
+              <Button type="button" variant="ghost" size="sm" onClick={() => startEditAt(4)}>
+                <Pencil size={13} />
+                <span>Edit</span>
+              </Button>
+            </div>
+            {infoRow('Wake-Up Time', wakeTime || '06:30')}
+            {infoRow('Sleep Time', sleepTime || '22:30')}
+            {infoRow('Work / Study Schedule', formatOptionLabel(scheduleType))}
+            {infoRow('Daily Activity Level', formatOptionLabel(dailyActivity))}
+            {infoRow('Average Sitting Hours', `${sittingHours || '7'} hrs/day`)}
+            {infoRow('Exercise Frequency', formatOptionLabel(exerciseFreq))}
+            {infoRow('Sleep Quality & Stress', `${formatOptionLabel(sleepQuality)} · ${formatOptionLabel(stressLevel)}`)}
+          </Card>
+
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.65rem' }}>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                05 · Goals &amp; Timeframe
+              </h2>
+              <Button type="button" variant="ghost" size="sm" onClick={() => startEditAt(5)}>
+                <Pencil size={13} />
+                <span>Edit</span>
+              </Button>
+            </div>
+            {infoRow('Primary Goal', formatOptionLabel(primaryGoal))}
+            {infoRow('Target Weight', targetWeightKg ? `${targetWeightKg} kg` : 'Not set')}
+            {infoRow('Target Timeframe', `${timeframeWeeks || '12'} weeks`)}
+            {infoRow('Weekly Exercise Target', `${weeklyMinutes || '150'} min/week`)}
+            {infoRow('Commitment Level', formatOptionLabel(commitment))}
+            {infoRow('Main Motivation', motivation || 'Not set')}
+          </Card>
+
+          <Card padding="lg">
+            <div className={styles.rowBetween} style={{ marginBottom: '0.65rem' }}>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                06 · Health &amp; Safety
+              </h2>
+              <Button type="button" variant="ghost" size="sm" onClick={() => startEditAt(6)}>
+                <Pencil size={13} />
+                <span>Edit</span>
+              </Button>
+            </div>
+            {infoRow('Medical Conditions', hasHealthTextEntry(medicalConditions) ? medicalConditions : 'None')}
+            {infoRow('Medications', hasHealthTextEntry(medications) ? medications : 'None')}
+            {infoRow('Digestive Notes', hasHealthTextEntry(digestiveIssues) ? digestiveIssues : 'None')}
+            {infoRow('Safety Guidance Mode', needsGuidance ? 'Gentle / Safety Active' : 'Standard')}
+          </Card>
+        </div>
       </div>
     );
   }
@@ -286,11 +483,24 @@ export default function OnboardingPage() {
       {/* Telemetry Header */}
       <section className={styles.telemetryBar}>
         <div>
-          <span className={styles.dateLabel}>Stage 0{stage} of 06 · Personal Assessment</span>
+          <span className={styles.dateLabel}>
+            Stage 0{stage} of 06 · {assessmentCompleted ? 'Edit User Info' : 'Personal Assessment'}
+          </span>
           <h1 className={styles.pageTitle}>{STAGE_TITLES[stage - 1]}</h1>
         </div>
 
         <div className={styles.metricsStrip} style={{ alignItems: 'center' }}>
+          {assessmentCompleted && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsEditing(false)}
+            >
+              <ArrowLeft size={14} />
+              <span>Back to User Info</span>
+            </Button>
+          )}
           <div className={styles.metricItem}>
             <span className={styles.metricLabel}>Progress</span>
             <span className={`${styles.metricValue} tabular-nums`}>
@@ -306,7 +516,7 @@ export default function OnboardingPage() {
             onClick={() => persist(stage, true)}
           >
             <CheckCircle2 size={14} />
-            <span>{statusMsg || 'Save & Complete'}</span>
+            <span>{statusMsg || (assessmentCompleted ? 'Save Changes' : 'Save & Complete')}</span>
           </Button>
         </div>
       </section>

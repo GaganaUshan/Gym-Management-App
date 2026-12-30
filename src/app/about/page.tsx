@@ -1,24 +1,30 @@
+'use client';
+
 import Link from 'next/link';
-import { ArrowRight, Compass, Layers, Shield, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass, Layers, Shield, Sparkles } from 'lucide-react';
 import { BodyflowMark, CentraqubeBadge } from '@/components/brand/Brand';
+import { useAuth } from '@/context/AuthContext';
 import { Button, PolygonBackdrop } from '@/components/ui';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import styles from './about.module.css';
 
 export default function AboutPage() {
+  const { firebaseUser } = useAuth();
+  const isSignedIn = Boolean(firebaseUser);
+
   return (
     <div className={styles.viewport}>
       <div className={styles.frame}>
         <header className={styles.chromeBar}>
           <div className={styles.brandTab}>
-            <Link href="/">
+            <Link href={isSignedIn ? '/home' : '/'}>
               <BodyflowMark size="sm" />
             </Link>
           </div>
 
           <nav className={styles.navPills} aria-label="About navigation">
-            <Link href="/" className={styles.navPill}>
-              Overview
+            <Link href={isSignedIn ? '/home' : '/'} className={styles.navPill}>
+              {isSignedIn ? 'Dashboard' : 'Overview'}
             </Link>
             <Link href="/about" className={`${styles.navPill} ${styles.navPillActive}`}>
               About
@@ -27,15 +33,26 @@ export default function AboutPage() {
 
           <div className={styles.chromeActions}>
             <ThemeToggle />
-            <Link href="/login" className={styles.signInPill}>
-              Sign In
-            </Link>
-            <Link href="/register">
-              <Button variant="sage" size="sm">
-                <span>Get Started</span>
-                <ArrowRight size={14} />
-              </Button>
-            </Link>
+            {isSignedIn ? (
+              <Link href="/home">
+                <Button variant="sage" size="sm">
+                  <ArrowLeft size={14} />
+                  <span>Back to Dashboard</span>
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className={styles.signInPill}>
+                  Sign In
+                </Link>
+                <Link href="/register">
+                  <Button variant="sage" size="sm">
+                    <span>Get Started</span>
+                    <ArrowRight size={14} />
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
         </header>
 
