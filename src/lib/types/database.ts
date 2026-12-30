@@ -48,6 +48,23 @@ export interface UserProfile {
   updatedAt: string;
 }
 
+export type NutrientKey = 'protein' | 'carbs' | 'fat' | 'calories' | 'hydration';
+
+export interface HydrationSettings {
+  enabled: boolean;
+  dailyTargetMl: number;
+  intervalMinutes: number;
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+}
+
+export interface HydrationLog {
+  date: string; // YYYY-MM-DD
+  totalMl: number;
+  glasses: number;
+  updatedAt: string;
+}
+
 export interface UserPreferences {
   unitSystem: UnitSystem;
   bodyModelVariant: BodyModelVariant;
@@ -58,6 +75,8 @@ export interface UserPreferences {
   dailyCalorieTarget?: number | null;
   weeklyActivityTargetMin?: number | null;
   planAcceptedAt?: string | null;
+  hydration?: HydrationSettings;
+  selectedNutrients?: NutrientKey[];
   allowOfflineCache: boolean;
   notifications: {
     eatingReminders: boolean;

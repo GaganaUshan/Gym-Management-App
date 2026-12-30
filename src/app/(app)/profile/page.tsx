@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   Download,
+  Droplets,
   LogOut,
   Moon,
   Palette,
@@ -20,12 +21,23 @@ import { useAuth } from '@/context/AuthContext';
 import { ACCENT_OPTIONS, useTheme } from '@/context/ThemeContext';
 import { AVATAR_CATALOGUE } from '@/lib/avatars';
 import {
+  DEFAULT_HYDRATION,
+  requestNotificationPermission,
+  showHydrationNotification,
+} from '@/components/pwa/HydrationReminderManager';
+import {
   exportUserData,
   getUserPreferences,
   updateUserPreferences,
   updateUserProfile,
 } from '@/services/userService';
-import type { AccentPreset, ThemeMode, UnitSystem } from '@/lib/types/database';
+import type {
+  AccentPreset,
+  HydrationSettings,
+  NutrientKey,
+  ThemeMode,
+  UnitSystem,
+} from '@/lib/types/database';
 import { Button, Card, ConfirmDialog, Input, Select, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
 
@@ -50,6 +62,15 @@ export default function ProfilePage() {
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile?.unitSystem || 'metric');
   const [dailyCalorieTarget, setDailyCalorieTarget] = useState('');
   const [weeklyActivityTargetMin, setWeeklyActivityTargetMin] = useState('150');
+  const [hydration, setHydration] = useState<HydrationSettings>(DEFAULT_HYDRATION);
+  const [selectedNutrients, setSelectedNutrients] = useState<NutrientKey[]>([
+    'protein',
+    'carbs',
+    'fat',
+    'hydration',
+  ]);
+  const [notifPerm, setNotifPerm] = useState<string>('default');
+  const [testSentMsg, setTestSentMsg] = useState('');
   const [notifications, setNotifications] = useState({
     eatingReminders: false,
     hydrationReminders: false,
@@ -70,6 +91,12 @@ export default function ProfilePage() {
   }, [profile]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      setNotifPerm(Notification.permission);
+    }
+  }, []);
+
+  useEffect(() => {
     if (!firebaseUser) return;
     getUserPreferences(firebaseUser.uid).then((prefs) => {
       if (!prefs) return;
@@ -81,9 +108,53 @@ export default function ProfilePage() {
       if (prefs.dailyCalorieTarget) setDailyCalorieTarget(String(prefs.dailyCalorieTarget));
       if (prefs.weeklyActivityTargetMin)
         setWeeklyActivityTargetMin(String(prefs.weeklyActivityTargetMin));
+      if (prefs.hydration) setHydration({ ...DEFAULT_HYDRATION, ...prefs.hydration });
+      if (prefs.selectedNutrients && prefs.selectedNutrients.length > 0) {
+        setSelectedNutrients(prefs.selectedNutrients);
+      }
       if (prefs.notifications) setNotifications(prefs.notifications);
     });
   }, [firebaseUser, setTheme, setAccent, setReducedMotion, setAvatarId]);
+
+  const toggleNutrient = (key: NutrientKey) => {
+    setSelectedNutrients((prev) => {
+      const exists = prev.includes(key);
+      if (exists && prev.length <= 1) return prev; // keep at least 1
+      const next = exists ? prev.filter((k) => k !== key) : [...prev, key];
+      if (firebaseUser) {
+        updateUserPreferences(firebaseUser.uid, { selectedNutrients: next }).catch(() => {});
+      }
+      return next;
+    });
+  };
+
+  const handleEnablePush = async () => {
+    const res = await requestNotificationPermission();
+    setNotifPerm(res);
+    if (res === 'granted') {
+      const nextHyd = { ...hydration, enabled: true };
+      setHydration(nextHyd);
+      if (firebaseUser) {
+        updateUserPreferences(firebaseUser.uid, { hydration: nextHyd }).catch(() => {});
+      }
+    }
+  };
+
+  const handleTestHydration = async () => {
+    setTestSentMsg('');
+    const perm = await requestNotificationPermission();
+    setNotifPerm(perm);
+    if (perm !== 'granted') {
+      setTestSentMsg('Notifications are blocked in your browser settings.');
+      return;
+    }
+    const ok = await showHydrationNotification(
+      'BODYFLOW · Test Hydration Reminder',
+      `Target: ${(hydration.dailyTargetMl / 1000).toFixed(1)} L/day · Every ${hydration.intervalMinutes} min (${hydration.startTime}–${hydration.endTime})`
+    );
+    setTestSentMsg(ok ? 'Test reminder sent!' : 'Could not show notification on this device.');
+    setTimeout(() => setTestSentMsg(''), 3000);
+  };
 
   const handleAvatarPick = (nextId: string | null) => {
     setAvatarId(nextId);
@@ -134,6 +205,8 @@ export default function ProfilePage() {
           reducedMotion,
           dailyCalorieTarget: dailyCalorieTarget ? Number(dailyCalorieTarget) : null,
           weeklyActivityTargetMin: weeklyActivityTargetMin ? Number(weeklyActivityTargetMin) : null,
+          hydration,
+          selectedNutrients,
           notifications,
         }),
       ]);
@@ -459,18 +532,144 @@ export default function ProfilePage() {
       </div>
 
       <div className={styles.grid2}>
-        {/* Reminder Preferences */}
+        {/* Custom Hydration Reminder & Push Controls */}
         <Card padding="lg">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.75rem' }}>
-            <Bell size={16} />
+          <div className={styles.rowBetween} style={{ marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Droplets size={16} />
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                Hydration Reminders
+              </h2>
+            </div>
+            <StatusBadge tone={hydration.enabled && notifPerm === 'granted' ? 'completed' : 'upcoming'}>
+              {hydration.enabled && notifPerm === 'granted' ? 'Active' : 'Custom'}
+            </StatusBadge>
+          </div>
+
+          <div className={styles.formGrid}>
+            <div className={styles.grid2}>
+              <Select
+                label="Daily Water Goal"
+                value={String(hydration.dailyTargetMl)}
+                onChange={(e) =>
+                  setHydration((h) => ({ ...h, dailyTargetMl: Number(e.target.value) }))
+                }
+                options={[
+                  { value: '2000', label: '2.0 L (8 glasses)' },
+                  { value: '2500', label: '2.5 L (10 glasses)' },
+                  { value: '3000', label: '3.0 L (12 glasses)' },
+                  { value: '3500', label: '3.5 L (14 glasses)' },
+                ]}
+              />
+              <Select
+                label="Reminder Interval"
+                value={String(hydration.intervalMinutes)}
+                onChange={(e) =>
+                  setHydration((h) => ({ ...h, intervalMinutes: Number(e.target.value) }))
+                }
+                options={[
+                  { value: '45', label: 'Every 45 min' },
+                  { value: '60', label: 'Every 60 min' },
+                  { value: '90', label: 'Every 90 min' },
+                  { value: '120', label: 'Every 2 hours' },
+                ]}
+              />
+            </div>
+
+            <div className={styles.grid2}>
+              <Input
+                label="Active From"
+                type="time"
+                value={hydration.startTime}
+                onChange={(e) => setHydration((h) => ({ ...h, startTime: e.target.value }))}
+              />
+              <Input
+                label="Active Until"
+                type="time"
+                value={hydration.endTime}
+                onChange={(e) => setHydration((h) => ({ ...h, endTime: e.target.value }))}
+              />
+            </div>
+
+            <label className={styles.modulePill} style={{ cursor: 'pointer', width: 'fit-content' }}>
+              <input
+                type="checkbox"
+                checked={hydration.enabled}
+                onChange={(e) => setHydration((h) => ({ ...h, enabled: e.target.checked }))}
+              />
+              <span>Enable scheduled hydration reminders</span>
+            </label>
+
+            <div className={styles.pillRow}>
+              <Button type="button" variant="sage" size="sm" onClick={handleEnablePush}>
+                <Bell size={14} />
+                <span>
+                  {notifPerm === 'granted' ? 'Notifications Enabled' : 'Enable Push Notifications'}
+                </span>
+              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={handleTestHydration}>
+                <span>Send Test Reminder</span>
+              </Button>
+            </div>
+
+            {testSentMsg && <span className={styles.smallMuted}>{testSentMsg}</span>}
+            <p className={styles.smallMuted}>
+              Click <strong>Save All Settings</strong> above to persist your custom hydration
+              schedule. Reminders fire while BODYFLOW is open; background push when closed requires
+              a server push worker.
+            </p>
+          </div>
+        </Card>
+
+        {/* Dashboard Key Nutrients + Reminders */}
+        <Card padding="lg">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.65rem' }}>
+            <Sparkles size={16} />
             <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-              Reminder Preferences
+              Dashboard Key Nutrients
             </h2>
+          </div>
+          <p className={styles.smallMuted} style={{ marginBottom: '0.75rem' }}>
+            Select which nutrients are highlighted on your Overview Dashboard.
+          </p>
+          <div className={styles.pillRow} style={{ marginBottom: '1.15rem' }}>
+            {(
+              [
+                { key: 'protein', label: 'Protein (g)' },
+                { key: 'carbs', label: 'Carbs (g)' },
+                { key: 'fat', label: 'Fat (g)' },
+                { key: 'hydration', label: 'Hydration (L)' },
+                { key: 'calories', label: 'Calories (kcal)' },
+              ] as { key: NutrientKey; label: string }[]
+            ).map((n) => {
+              const active = selectedNutrients.includes(n.key);
+              return (
+                <button
+                  key={n.key}
+                  type="button"
+                  onClick={() => toggleNutrient(n.key)}
+                  className={styles.modulePill}
+                  style={{
+                    cursor: 'pointer',
+                    background: active ? 'var(--volt)' : undefined,
+                    color: active ? 'var(--volt-ink)' : undefined,
+                    borderColor: active ? 'var(--volt)' : undefined,
+                  }}
+                >
+                  {active && <Check size={12} strokeWidth={3} />}
+                  <span>{n.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.6rem' }}>
+            <Bell size={15} />
+            <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: 0 }}>Other Reminders</h3>
           </div>
           <div className={styles.pillRow}>
             {[
               { key: 'eatingReminders' as const, label: 'Eating rhythm' },
-              { key: 'hydrationReminders' as const, label: 'Hydration' },
               { key: 'exerciseReminders' as const, label: 'Movement / Exercise' },
               { key: 'weeklyReviewReminders' as const, label: 'Weekly review' },
               { key: 'optionalFastingReminders' as const, label: 'Optional fasting' },
@@ -485,41 +684,37 @@ export default function ProfilePage() {
               </label>
             ))}
           </div>
-          <p className={styles.smallMuted} style={{ marginTop: '0.65rem' }}>
-            Tap <strong>Save All Settings</strong> above to sync reminder preferences to your
-            account.
-          </p>
-        </Card>
-
-        {/* Privacy & Data Ownership */}
-        <Card padding="lg">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.5rem' }}>
-            <Shield size={16} />
-            <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-              Privacy &amp; Data Ownership
-            </h2>
-          </div>
-          <p className={styles.muted}>
-            Your data is strictly scoped to your Firebase user ID. Export a complete JSON copy of
-            your BODYFLOW records anytime.
-          </p>
-          <div className={styles.actionsRow}>
-            <Button type="button" variant="secondary" size="sm" onClick={handleExport}>
-              <Download size={14} />
-              <span>Export JSON</span>
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              onClick={() => setConfirmSignOut(true)}
-            >
-              <LogOut size={14} />
-              <span>Sign Out</span>
-            </Button>
-          </div>
         </Card>
       </div>
+
+      {/* Privacy & Data Ownership */}
+      <Card padding="lg">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.5rem' }}>
+          <Shield size={16} />
+          <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+            Privacy &amp; Data Ownership
+          </h2>
+        </div>
+        <p className={styles.muted}>
+          Your data is strictly scoped to your Firebase user ID. Export a complete JSON copy of
+          your BODYFLOW records anytime.
+        </p>
+        <div className={styles.actionsRow}>
+          <Button type="button" variant="secondary" size="sm" onClick={handleExport}>
+            <Download size={14} />
+            <span>Export JSON</span>
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            onClick={() => setConfirmSignOut(true)}
+          >
+            <LogOut size={14} />
+            <span>Sign Out</span>
+          </Button>
+        </div>
+      </Card>
 
       <ConfirmDialog
         open={confirmSignOut}

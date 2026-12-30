@@ -16,6 +16,7 @@ import type {
   BodyMeasurement,
   FitnessGoal,
   GoalStatus,
+  HydrationLog,
   JourneyStageKey,
   MealLog,
   WeeklyReview,
@@ -240,4 +241,35 @@ export async function addWeeklyReview(
   await setJourneyStageStatus(userId, 'weekly_review', 'completed', 100);
   await setJourneyStageStatus(userId, 'continuous_improvement', 'in_progress', 75);
   return { id: ref.id, ...payload };
+}
+
+/* ---------------- Hydration Logs ---------------- */
+export async function getHydrationLogs(userId: string): Promise<HydrationLog[]> {
+  if (!db) return [];
+  const q = query(collection(db, 'users', userId, 'hydration_logs'), orderBy('date', 'desc'));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => d.data() as HydrationLog);
+}
+
+export async function addWaterIntake(
+  userId: string,
+  date: string,
+  deltaMl = 250
+): Promise<HydrationLog> {
+  const now = new Date().toISOString();
+  if (!db) {
+    return { date, totalMl: Math.max(0, deltaMl), glasses: Math.round(deltaMl / 250), updatedAt: now };
+  }
+  const ref = doc(db, 'users', userId, 'hydration_logs', date);
+  const existing = await getDoc(ref);
+  const prevMl = existing.exists() ? ((existing.data() as HydrationLog).totalMl || 0) : 0;
+  const nextMl = Math.max(0, prevMl + deltaMl);
+  const updated: HydrationLog = {
+    date,
+    totalMl: nextMl,
+    glasses: Math.round((nextMl / 250) * 10) / 10,
+    updatedAt: now,
+  };
+  await setDoc(ref, updated, { merge: true });
+  return updated;
 }
