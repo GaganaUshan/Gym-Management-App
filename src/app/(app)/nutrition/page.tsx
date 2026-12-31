@@ -244,6 +244,51 @@ export default function NutritionPage() {
     }
   };
 
+  type PlateLevel = 'light' | 'balanced' | 'heavy' | 'skipped';
+
+  const handlePlateCheckIn = async (slot: MealSlot, level: PlateLevel) => {
+    if (!firebaseUser) return;
+    const key = `plate-${slot}-${level}`;
+    setSavingId(key);
+    try {
+      const slotPlan = plan.schedule.find((s) => s.slot === slot);
+      const baseCal = slotPlan?.targetCalories || Math.round(plan.dailyCalories * 0.33);
+      const share = baseCal / Math.max(1, plan.dailyCalories);
+
+      const mult =
+        level === 'skipped' ? 0 : level === 'light' ? 0.75 : level === 'heavy' ? 1.25 : 1;
+
+      const labelMap: Record<PlateLevel, string> = {
+        light: `Light ${slot} Plate`,
+        balanced: `Balanced ${slot} Plate`,
+        heavy: `Heavy ${slot} Plate`,
+        skipped: `${slot} Skipped`,
+      };
+
+      const portionMap: Record<PlateLevel, string> = {
+        light: 'Quick check-in (~75% target)',
+        balanced: 'Quick check-in (ate as planned)',
+        heavy: 'Quick check-in (~125% target)',
+        skipped: 'No meal taken · stay hydrated',
+      };
+
+      const created = await addMealLog(firebaseUser.uid, {
+        date: today,
+        mealLabel: slot,
+        foodName: labelMap[level],
+        portionLabel: portionMap[level],
+        servings: 1,
+        calories: Math.round(baseCal * mult),
+        proteinG: Math.round(plan.proteinTargetG * share * mult),
+        carbsG: Math.round(plan.carbsTargetG * share * mult),
+        fatG: Math.round(plan.fatTargetG * share * mult),
+      });
+      setLogs((prev) => [created, ...prev]);
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const handleQuickLog = async (food: FoodItem) => {
     if (!firebaseUser) return;
     setSavingId(food.name);
@@ -329,6 +374,142 @@ export default function NutritionPage() {
           </div>
         </div>
       </section>
+
+      {/* 1-Tap Quick Plate Check-In (Light / Balanced / Heavy / Skipped) */}
+      <Card padding="md">
+        <div className={styles.rowBetween} style={{ marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+          <div>
+            <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+              1-Tap Meal Check-In
+            </h2>
+            <p className={styles.smallMuted}>
+              Skip searching — tap how you ate for each meal (or mark Skipped).
+            </p>
+          </div>
+          <StatusBadge tone="in_progress">
+            {(['Breakfast', 'Lunch', 'Dinner'] as MealSlot[]).filter((s) =>
+              todayLogs.some((l) => l.mealLabel.toLowerCase() === s.toLowerCase())
+            ).length}{' '}
+            / 3 Checked In
+          </StatusBadge>
+        </div>
+
+        <div className={styles.grid3}>
+          {(['Breakfast', 'Lunch', 'Dinner'] as MealSlot[]).map((slot) => {
+            const slotPlan = plan.schedule.find((s) => s.slot === slot);
+            const slotLogs = todayLogs.filter(
+              (l) => l.mealLabel.toLowerCase() === slot.toLowerCase()
+            );
+            const latestSlotLog = slotLogs[0];
+            const isSkipped = latestSlotLog?.foodName.toLowerCase().includes('skipped');
+            const slotTotalCal = slotLogs.reduce((sum, l) => sum + l.calories, 0);
+
+            return (
+              <div
+                key={slot}
+                style={{
+                  padding: '0.78rem 0.85rem',
+                  borderRadius: 16,
+                  background: 'var(--bg-surface)',
+                  border: latestSlotLog
+                    ? '1px solid var(--text-primary)'
+                    : '1px solid var(--line-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.5rem',
+                }}
+              >
+                <div className={styles.rowBetween}>
+                  <div>
+                    <strong style={{ fontSize: '0.88rem', display: 'block' }}>{slot}</strong>
+                    <span className={styles.smallMuted} style={{ fontSize: '0.71rem' }}>
+                      {slotPlan ? `${slotPlan.timeRange} · ~${slotPlan.targetCalories} kcal` : ''}
+                    </span>
+                  </div>
+                  {latestSlotLog && (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(latestSlotLog.id)}
+                      className={styles.modulePill}
+                      style={{ cursor: 'pointer', padding: '0.2rem 0.55rem', fontSize: '0.7rem' }}
+                      title="Undo check-in"
+                    >
+                      Undo
+                    </button>
+                  )}
+                </div>
+
+                {latestSlotLog ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.4rem',
+                      padding: '0.42rem 0.65rem',
+                      borderRadius: 12,
+                      background: isSkipped ? 'var(--bg-card-pure)' : 'var(--volt-soft)',
+                      border: '1px solid var(--line-subtle)',
+                      fontSize: '0.78rem',
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 600 }}>
+                      <Check size={13} />
+                      <span>{isSkipped ? 'Skipped' : latestSlotLog.foodName}</span>
+                    </span>
+                    <strong className="tabular-nums">
+                      {isSkipped ? '0 kcal' : `${slotTotalCal} kcal`}
+                    </strong>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                    {(
+                      [
+                        { id: 'light' as const, label: 'Light' },
+                        { id: 'balanced' as const, label: 'Balanced' },
+                        { id: 'heavy' as const, label: 'Heavy' },
+                        { id: 'skipped' as const, label: 'Skipped' },
+                      ]
+                    ).map((opt) => {
+                      const busy = savingId === `plate-${slot}-${opt.id}`;
+                      const isBalanced = opt.id === 'balanced';
+                      const isSkip = opt.id === 'skipped';
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={Boolean(savingId)}
+                          onClick={() => handlePlateCheckIn(slot, opt.id)}
+                          className={styles.modulePill}
+                          style={{
+                            cursor: savingId ? 'not-allowed' : 'pointer',
+                            padding: '0.32rem 0.64rem',
+                            fontSize: '0.73rem',
+                            fontWeight: isBalanced ? 700 : 500,
+                            background: isBalanced
+                              ? 'var(--volt)'
+                              : isSkip
+                                ? 'transparent'
+                                : 'var(--bg-card-pure)',
+                            color: isBalanced
+                              ? 'var(--volt-ink)'
+                              : isSkip
+                                ? 'var(--text-muted)'
+                                : 'var(--text-primary)',
+                            borderColor: isBalanced ? 'var(--volt)' : 'var(--line-subtle)',
+                          }}
+                        >
+                          {busy ? '...' : opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
 
       {/* Clean 3-Tab Sub-Navigation Pills */}
       <div className={styles.pillRow} role="tablist" aria-label="Nutrition sections">
