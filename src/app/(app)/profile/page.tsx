@@ -99,8 +99,11 @@ export default function ProfilePage() {
     windowOpenTime: string;
     windowCloseTime: string;
     breakfastTime: string;
+    breakfastEndTime: string;
     lunchTime: string;
+    lunchEndTime: string;
     dinnerTime: string;
+    dinnerEndTime: string;
     sleepTargetTime: string;
     fastingAllowed: boolean;
     fastingBlockedReason?: string;
@@ -157,8 +160,11 @@ export default function ProfilePage() {
         windowOpenTime: plan.windowStartHHMM,
         windowCloseTime: plan.windowEndHHMM,
         breakfastTime: plan.breakfastHHMM,
+        breakfastEndTime: plan.breakfastEndHHMM,
         lunchTime: plan.lunchHHMM,
+        lunchEndTime: plan.lunchEndHHMM,
         dinnerTime: plan.dinnerHHMM,
+        dinnerEndTime: plan.dinnerEndHHMM,
         sleepTargetTime: plan.sleepHHMM,
         fastingAllowed: plan.fastingAllowed,
         fastingBlockedReason: plan.fastingBlockedReason,
@@ -171,8 +177,11 @@ export default function ProfilePage() {
           windowOpenTime: syncedDefaults.windowOpenTime,
           windowCloseTime: syncedDefaults.windowCloseTime,
           breakfastTime: syncedDefaults.breakfastTime,
+          breakfastEndTime: syncedDefaults.breakfastEndTime,
           lunchTime: syncedDefaults.lunchTime,
+          lunchEndTime: syncedDefaults.lunchEndTime,
           dinnerTime: syncedDefaults.dinnerTime,
+          dinnerEndTime: syncedDefaults.dinnerEndTime,
           sleepTargetTime: syncedDefaults.sleepTargetTime,
         });
         return;
@@ -203,8 +212,11 @@ export default function ProfilePage() {
         windowOpenTime: syncedDefaults.windowOpenTime,
         windowCloseTime: syncedDefaults.windowCloseTime,
         breakfastTime: syncedDefaults.breakfastTime,
+        breakfastEndTime: syncedDefaults.breakfastEndTime,
         lunchTime: syncedDefaults.lunchTime,
+        lunchEndTime: syncedDefaults.lunchEndTime,
         dinnerTime: syncedDefaults.dinnerTime,
+        dinnerEndTime: syncedDefaults.dinnerEndTime,
         sleepTargetTime: syncedDefaults.sleepTargetTime,
         ...(prefs.reminders || {}),
       });
@@ -330,11 +342,14 @@ export default function ProfilePage() {
       windowOpenTime: assessmentSchedule.windowOpenTime,
       windowCloseTime: assessmentSchedule.windowCloseTime,
       breakfastTime: assessmentSchedule.breakfastTime,
+      breakfastEndTime: assessmentSchedule.breakfastEndTime,
       lunchTime: assessmentSchedule.lunchTime,
+      lunchEndTime: assessmentSchedule.lunchEndTime,
       dinnerTime: assessmentSchedule.dinnerTime,
+      dinnerEndTime: assessmentSchedule.dinnerEndTime,
       sleepTargetTime: assessmentSchedule.sleepTargetTime,
     }));
-    setRemTestMsg('Synced times from your personal assessment. Click Save Schedule to apply.');
+    setRemTestMsg('Synced times from your personal assessment. Click Save Reminder Schedule to apply.');
     setTimeout(() => setRemTestMsg(''), 3500);
   };
 
@@ -393,8 +408,8 @@ export default function ProfilePage() {
       );
     } else if (kind === 'meal') {
       ok = await showBodyflowNotification(
-        'BODYFLOW · Meal Time Check',
-        `Meals scheduled at ${reminders.breakfastTime}, ${reminders.lunchTime}, and ${reminders.dinnerTime}.`,
+        'BODYFLOW · Breakfast Window Open',
+        `Breakfast ${reminders.breakfastTime}–${reminders.breakfastEndTime || '09:00'} · Lunch ${reminders.lunchTime}–${reminders.lunchEndTime || '13:45'} · Dinner ${reminders.dinnerTime}–${reminders.dinnerEndTime || '20:00'}`,
         'bodyflow-test-meal'
       );
     } else {
@@ -1227,36 +1242,67 @@ export default function ProfilePage() {
                 </Button>
               </div>
 
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
-                  gap: '0.55rem',
-                }}
-              >
-                <Input
-                  label="Breakfast"
-                  type="time"
-                  value={reminders.breakfastTime}
-                  onChange={(e) =>
-                    setReminders((r) => ({ ...r, breakfastTime: e.target.value }))
-                  }
-                />
-                <Input
-                  label="Lunch"
-                  type="time"
-                  value={reminders.lunchTime}
-                  onChange={(e) => setReminders((r) => ({ ...r, lunchTime: e.target.value }))}
-                />
-                <Input
-                  label="Dinner"
-                  type="time"
-                  value={reminders.dinnerTime}
-                  onChange={(e) => setReminders((r) => ({ ...r, dinnerTime: e.target.value }))}
-                />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                {(
+                  [
+                    {
+                      name: 'Breakfast',
+                      startKey: 'breakfastTime' as const,
+                      endKey: 'breakfastEndTime' as const,
+                      fallbackEnd: '09:00',
+                    },
+                    {
+                      name: 'Lunch',
+                      startKey: 'lunchTime' as const,
+                      endKey: 'lunchEndTime' as const,
+                      fallbackEnd: '13:45',
+                    },
+                    {
+                      name: 'Dinner',
+                      startKey: 'dinnerTime' as const,
+                      endKey: 'dinnerEndTime' as const,
+                      fallbackEnd: '20:00',
+                    },
+                  ]
+                ).map((meal) => (
+                  <div
+                    key={meal.name}
+                    style={{
+                      padding: '0.6rem 0.7rem',
+                      borderRadius: 12,
+                      background: 'var(--bg-card-pure)',
+                      border: '1px solid var(--line-subtle)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.45rem',
+                    }}
+                  >
+                    <strong style={{ fontSize: '0.78rem', color: 'var(--text-primary)' }}>
+                      {meal.name} Window
+                    </strong>
+                    <div className={styles.grid2}>
+                      <Input
+                        label="Start Time"
+                        type="time"
+                        value={reminders[meal.startKey]}
+                        onChange={(e) =>
+                          setReminders((r) => ({ ...r, [meal.startKey]: e.target.value }))
+                        }
+                      />
+                      <Input
+                        label="Close Time"
+                        type="time"
+                        value={reminders[meal.endKey] || meal.fallbackEnd}
+                        onChange={(e) =>
+                          setReminders((r) => ({ ...r, [meal.endKey]: e.target.value }))
+                        }
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
               <span className={styles.smallMuted}>
-                Smart suppression: automatically skipped if you already logged that meal today.
+                Sends an alert when each meal window opens and again as soon as it closes.
               </span>
             </div>
 

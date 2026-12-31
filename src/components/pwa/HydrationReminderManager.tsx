@@ -29,8 +29,11 @@ export const DEFAULT_REMINDERS: ReminderScheduleSettings = {
   preCloseWarningMinutes: 30,
   mealRemindersEnabled: false,
   breakfastTime: '08:00',
-  lunchTime: '13:00',
-  dinnerTime: '19:00',
+  breakfastEndTime: '09:00',
+  lunchTime: '12:30',
+  lunchEndTime: '13:45',
+  dinnerTime: '18:45',
+  dinnerEndTime: '20:00',
   sleepReminderEnabled: false,
   sleepTargetTime: '22:30',
   sleepLeadMinutes: 30,
@@ -219,8 +222,11 @@ export function HydrationReminderManager() {
           windowOpenTime: plan.windowStartHHMM,
           windowCloseTime: plan.windowEndHHMM,
           breakfastTime: plan.breakfastHHMM,
+          breakfastEndTime: plan.breakfastEndHHMM,
           lunchTime: plan.lunchHHMM,
+          lunchEndTime: plan.lunchEndHHMM,
           dinnerTime: plan.dinnerHHMM,
+          dinnerEndTime: plan.dinnerEndHHMM,
           sleepTargetTime: plan.sleepHHMM,
           ...(prefs?.reminders || {}),
         };
@@ -316,42 +322,58 @@ export function HydrationReminderManager() {
         }
       }
 
-      // 3. Individual Meal Reminders (smart suppression if already logged today)
+      // 3. Individual Meal Start & Close Reminders (per meal)
       if (activeReminders.mealRemindersEnabled) {
-        const mealChecks = [
+        const mealWindows = [
           {
-            key: 'meal_breakfast',
-            time: activeReminders.breakfastTime,
-            title: 'BODYFLOW · Breakfast Time',
-            body: 'Fuel your morning with protein and steady carbs to kick off your day.',
-            loggedKeywords: ['breakfast', 'first'],
+            slot: 'Breakfast',
+            startKey: 'meal_breakfast_start',
+            endKey: 'meal_breakfast_end',
+            startTime: activeReminders.breakfastTime,
+            endTime: activeReminders.breakfastEndTime || '09:00',
+            startBody: 'Your Breakfast window is open — fuel up with protein and steady carbs.',
+            endBody: 'Your Breakfast window has closed. Tap 1-Tap Check-In if you haven’t logged yet.',
           },
           {
-            key: 'meal_lunch',
-            time: activeReminders.lunchTime,
-            title: 'BODYFLOW · Lunch Time',
-            body: 'Midday recharge — pair quality protein, complex carbs, and greens.',
-            loggedKeywords: ['lunch', 'midday'],
+            slot: 'Lunch',
+            startKey: 'meal_lunch_start',
+            endKey: 'meal_lunch_end',
+            startTime: activeReminders.lunchTime,
+            endTime: activeReminders.lunchEndTime || '13:45',
+            startBody: 'Your Lunch window is open — pair quality protein, complex carbs, and greens.',
+            endBody: 'Your Lunch window has closed. Stay hydrated and log your plate in 1 tap.',
           },
           {
-            key: 'meal_dinner',
-            time: activeReminders.dinnerTime,
-            title: 'BODYFLOW · Dinner Time',
-            body: 'Time for a balanced evening meal with comfortable digestion before sleep.',
-            loggedKeywords: ['dinner', 'evening'],
+            slot: 'Dinner',
+            startKey: 'meal_dinner_start',
+            endKey: 'meal_dinner_end',
+            startTime: activeReminders.dinnerTime,
+            endTime: activeReminders.dinnerEndTime || '20:00',
+            startBody: 'Your Dinner window is open — enjoy a balanced evening meal before rest.',
+            endBody: 'Your Dinner window has closed. Switch to water or unsweetened tea for restful sleep.',
           },
         ];
 
-        for (const item of mealChecks) {
-          const tMin = parseHHMMToMinutes(item.time);
-          if (
-            tMin !== null &&
-            isInTriggerWindow(curMin, tMin) &&
-            !hasSentToday(item.key) &&
-            !hasLoggedSlot(item.loggedKeywords)
-          ) {
-            const sent = await showBodyflowNotification(item.title, item.body, `bodyflow-${item.key}`);
-            if (sent) markSentToday(item.key);
+        for (const item of mealWindows) {
+          const sMin = parseHHMMToMinutes(item.startTime);
+          const eMin = parseHHMMToMinutes(item.endTime);
+
+          if (sMin !== null && isInTriggerWindow(curMin, sMin) && !hasSentToday(item.startKey)) {
+            const sent = await showBodyflowNotification(
+              `BODYFLOW · ${item.slot} Window Open (${format12h(item.startTime)})`,
+              item.startBody,
+              `bodyflow-${item.startKey}`
+            );
+            if (sent) markSentToday(item.startKey);
+          }
+
+          if (eMin !== null && isInTriggerWindow(curMin, eMin) && !hasSentToday(item.endKey)) {
+            const sent = await showBodyflowNotification(
+              `BODYFLOW · ${item.slot} Window Closed (${format12h(item.endTime)})`,
+              item.endBody,
+              `bodyflow-${item.endKey}`
+            );
+            if (sent) markSentToday(item.endKey);
           }
         }
       }

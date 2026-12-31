@@ -65,11 +65,14 @@ export interface ReminderScheduleSettings {
   windowCloseTime: string; // HH:mm
   preCloseWarningMinutes: 0 | 15 | 30 | 45;
 
-  // Individual meal nudges
+  // Individual meal nudges (start & close per meal)
   mealRemindersEnabled: boolean;
-  breakfastTime: string; // HH:mm
-  lunchTime: string; // HH:mm
-  dinnerTime: string; // HH:mm
+  breakfastTime: string; // HH:mm (start)
+  breakfastEndTime?: string; // HH:mm (close)
+  lunchTime: string; // HH:mm (start)
+  lunchEndTime?: string; // HH:mm (close)
+  dinnerTime: string; // HH:mm (start)
+  dinnerEndTime?: string; // HH:mm (close)
 
   // Sleep wind-down
   sleepReminderEnabled: boolean;

@@ -35,8 +35,11 @@ export interface NutritionPlanSummary {
   windowStartHHMM: string;
   windowEndHHMM: string;
   breakfastHHMM: string;
+  breakfastEndHHMM: string;
   lunchHHMM: string;
+  lunchEndHHMM: string;
   dinnerHHMM: string;
+  dinnerEndHHMM: string;
   sleepHHMM: string;
   schedule: EatingSlotPlan[];
   fastingAllowed: boolean;
@@ -234,8 +237,11 @@ export function buildNutritionPlan(
     windowStartHHMM: formatMinutes24(startMin),
     windowEndHHMM: formatMinutes24(endMin),
     breakfastHHMM: formatMinutes24(startMin),
+    breakfastEndHHMM: formatMinutes24(startMin + 60),
     lunchHHMM: formatMinutes24(midMin - 30),
+    lunchEndHHMM: formatMinutes24(midMin + 45),
     dinnerHHMM: formatMinutes24(endMin - 75),
+    dinnerEndHHMM: formatMinutes24(endMin),
     sleepHHMM: formatMinutes24(sleepMin),
     schedule,
     fastingAllowed,

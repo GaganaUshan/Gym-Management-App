@@ -346,8 +346,11 @@ async function runReminderSweep(env: Env): Promise<{ checked: number; sent: numb
           preCloseWarningMinutes?: number;
           mealRemindersEnabled?: boolean;
           breakfastTime?: string;
+          breakfastEndTime?: string;
           lunchTime?: string;
+          lunchEndTime?: string;
           dinnerTime?: string;
+          dinnerEndTime?: string;
           sleepReminderEnabled?: boolean;
           sleepTargetTime?: string;
           sleepLeadMinutes?: number;
@@ -402,37 +405,60 @@ async function runReminderSweep(env: Env): Promise<{ checked: number; sent: numb
       }
     }
 
-    // 3. Breakfast / Lunch / Dinner Reminders
+    // 3. Breakfast / Lunch / Dinner Individual Start & Close Reminders
     if (rem?.mealRemindersEnabled) {
-      const meals = [
+      const mealWindows = [
         {
-          key: 'meal_breakfast',
-          time: rem.breakfastTime,
-          title: 'BODYFLOW · Breakfast Time',
-          body: 'Tap 1-Tap Meal Check-In in Nutrition to log your Breakfast in 2 seconds.',
+          slot: 'Breakfast',
+          startKey: 'meal_breakfast_start',
+          endKey: 'meal_breakfast_end',
+          startTime: rem.breakfastTime,
+          endTime: rem.breakfastEndTime || '09:00',
+          startBody: 'Your Breakfast window is open — tap 1-Tap Meal Check-In to log in 2 seconds.',
+          endBody: 'Your Breakfast window has closed. Stay hydrated and log your plate if you haven’t yet.',
         },
         {
-          key: 'meal_lunch',
-          time: rem.lunchTime,
-          title: 'BODYFLOW · Lunch Time',
-          body: 'Midday recharge — log Light, Balanced, Heavy, or Skipped in 1 tap.',
+          slot: 'Lunch',
+          startKey: 'meal_lunch_start',
+          endKey: 'meal_lunch_end',
+          startTime: rem.lunchTime,
+          endTime: rem.lunchEndTime || '13:45',
+          startBody: 'Your Lunch window is open — log Light, Balanced, Heavy, or Skipped in 1 tap.',
+          endBody: 'Your Lunch window has closed. Stay hydrated until your evening meal.',
         },
         {
-          key: 'meal_dinner',
-          time: rem.dinnerTime,
-          title: 'BODYFLOW · Dinner Time',
-          body: 'Time for a balanced evening meal with comfortable digestion before sleep.',
+          slot: 'Dinner',
+          startKey: 'meal_dinner_start',
+          endKey: 'meal_dinner_end',
+          startTime: rem.dinnerTime,
+          endTime: rem.dinnerEndTime || '20:00',
+          startBody: 'Your Dinner window is open — enjoy a balanced evening meal before sleep.',
+          endBody: 'Your Dinner window has closed. Switch to water or unsweetened tea for restful sleep.',
         },
       ];
-      for (const m of meals) {
-        const tMin = parseHHMM(m.time);
-        if (tMin !== null && isInWindow(curMin, tMin) && nextSentLog[m.key] !== dateKey) {
+      for (const m of mealWindows) {
+        const sMin = parseHHMM(m.startTime);
+        const eMin = parseHHMM(m.endTime);
+
+        if (sMin !== null && isInWindow(curMin, sMin) && nextSentLog[m.startKey] !== dateKey) {
           toSend.push({
-            eventKey: m.key,
+            eventKey: m.startKey,
             payload: {
-              title: m.title,
-              body: m.body,
-              tag: `bodyflow-${m.key}`,
+              title: `BODYFLOW · ${m.slot} Window Open (${format12h(sMin)})`,
+              body: m.startBody,
+              tag: `bodyflow-${m.startKey}`,
+              url: '/nutrition/',
+            },
+          });
+        }
+
+        if (eMin !== null && isInWindow(curMin, eMin) && nextSentLog[m.endKey] !== dateKey) {
+          toSend.push({
+            eventKey: m.endKey,
+            payload: {
+              title: `BODYFLOW · ${m.slot} Window Closed (${format12h(eMin)})`,
+              body: m.endBody,
+              tag: `bodyflow-${m.endKey}`,
               url: '/nutrition/',
             },
           });
