@@ -1,0 +1,7 @@
+name = "bodyflow-push-cron"
+main = "src/index.ts"
+compatibility_date = "2025-01-29"
+
+# Runs every 15 minutes (96/day, well within Cloudflare's 100,000/day free tier)
+[triggers]
+crons = ["*/15 * * * *"]

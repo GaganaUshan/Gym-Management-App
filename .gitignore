@@ -23,9 +23,11 @@ yarn-error.log*
 .env
 .env*.local
 
-# Vercel & Firebase cache
+# Vercel, Firebase & Cloudflare cache
 .vercel
 .firebase/
+.wrangler/
+workers/*/node_modules/
 
 # TypeScript
 *.tsbuildinfo

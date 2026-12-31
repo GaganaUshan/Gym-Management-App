@@ -84,6 +84,19 @@ export interface HydrationLog {
   updatedAt: string;
 }
 
+export interface PushSubscriptionRecord {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  enabled: boolean;
+  timezoneName: string;
+  timezoneOffsetMinutes: number;
+  userAgent?: string;
+  updatedAt: string;
+}
+
 export interface CustomMotivationAvatar {
   name: string;
   motto: string;
@@ -104,6 +117,8 @@ export interface UserPreferences {
   planAcceptedAt?: string | null;
   hydration?: HydrationSettings;
   reminders?: ReminderScheduleSettings;
+  timezoneName?: string;
+  timezoneOffsetMinutes?: number;
   selectedNutrients?: NutrientKey[];
   allowOfflineCache: boolean;
   notifications: {

@@ -38,6 +38,11 @@ import {
   showHydrationNotification,
 } from '@/components/pwa/HydrationReminderManager';
 import {
+  getActivePushSubscription,
+  getLocalTimezoneInfo,
+  subscribeToBackgroundPush,
+} from '@/lib/pwa/webPush';
+import {
   exportUserData,
   getUserPreferences,
   updateUserPreferences,
@@ -110,6 +115,8 @@ export default function ProfilePage() {
     'hydration',
   ]);
   const [notifPerm, setNotifPerm] = useState<string>('default');
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [subscribingPush, setSubscribingPush] = useState(false);
   const [testSentMsg, setTestSentMsg] = useState('');
   const [notifications, setNotifications] = useState({
     eatingReminders: false,
@@ -134,6 +141,7 @@ export default function ProfilePage() {
     if (typeof window !== 'undefined' && 'Notification' in window) {
       setNotifPerm(Notification.permission);
     }
+    getActivePushSubscription().then((sub) => setPushSubscribed(Boolean(sub)));
   }, []);
 
   useEffect(() => {
@@ -287,15 +295,31 @@ export default function ProfilePage() {
   };
 
   const handleEnablePush = async () => {
-    const res = await requestNotificationPermission();
-    setNotifPerm(res);
-    if (res === 'granted') {
-      const nextHyd = { ...hydration, enabled: true };
-      setHydration(nextHyd);
-      if (firebaseUser) {
-        await updateUserPreferences(firebaseUser.uid, { hydration: nextHyd }).catch(() => {});
-        notifyRemindersUpdated();
+    if (!firebaseUser) return;
+    setSubscribingPush(true);
+    setTestSentMsg('');
+    try {
+      const res = await subscribeToBackgroundPush(firebaseUser.uid);
+      if (typeof window !== 'undefined' && 'Notification' in window) {
+        setNotifPerm(Notification.permission);
       }
+      if (res.ok) {
+        setPushSubscribed(true);
+        const tz = getLocalTimezoneInfo();
+        const nextHyd = { ...hydration, enabled: true, intervalMinutes: 60 };
+        setHydration(nextHyd);
+        await updateUserPreferences(firebaseUser.uid, {
+          hydration: nextHyd,
+          timezoneName: tz.timezoneName,
+          timezoneOffsetMinutes: tz.timezoneOffsetMinutes,
+        }).catch(() => {});
+        notifyRemindersUpdated();
+        setTestSentMsg(`Background push active (${tz.timezoneName}) — fires even when locked!`);
+      } else {
+        setTestSentMsg(res.reason || 'Could not enable background push.');
+      }
+    } finally {
+      setSubscribingPush(false);
     }
   };
 
@@ -332,9 +356,12 @@ export default function ProfilePage() {
         hydrationReminders: hydration.enabled,
       };
       setNotifications(nextNotifs);
+      const tz = getLocalTimezoneInfo();
       await updateUserPreferences(firebaseUser.uid, {
         hydration,
         reminders,
+        timezoneName: tz.timezoneName,
+        timezoneOffsetMinutes: tz.timezoneOffsetMinutes,
         notifications: nextNotifs,
       });
       notifyRemindersUpdated();
@@ -410,8 +437,11 @@ export default function ProfilePage() {
       const perm = await requestNotificationPermission();
       setNotifPerm(perm);
     }
+    const tz = getLocalTimezoneInfo();
     await updateUserPreferences(firebaseUser.uid, {
       hydration: normalized,
+      timezoneName: tz.timezoneName,
+      timezoneOffsetMinutes: tz.timezoneOffsetMinutes,
       notifications: { ...notifications, hydrationReminders: normalized.enabled },
     });
     notifyRemindersUpdated();
@@ -1015,10 +1045,20 @@ export default function ProfilePage() {
                 <CheckCircle2 size={14} />
                 <span>Save Hydration Schedule</span>
               </Button>
-              <Button type="button" variant="sage" size="sm" onClick={handleEnablePush}>
+              <Button
+                type="button"
+                variant="sage"
+                size="sm"
+                loading={subscribingPush}
+                onClick={handleEnablePush}
+              >
                 <Bell size={14} />
                 <span>
-                  {notifPerm === 'granted' ? 'Notifications Enabled' : 'Enable Push Notifications'}
+                  {pushSubscribed
+                    ? 'Background Push Active'
+                    : notifPerm === 'granted'
+                      ? 'Sync Background Push'
+                      : 'Enable Background Push'}
                 </span>
               </Button>
               <Button type="button" variant="secondary" size="sm" onClick={handleTestHydration}>

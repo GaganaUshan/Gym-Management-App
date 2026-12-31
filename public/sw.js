@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bodyflow-shell-v6';
+const CACHE_NAME = 'bodyflow-shell-v7';
 const SHELL_ASSETS = [
   '/offline/',
   '/manifest.webmanifest',
@@ -66,4 +66,59 @@ self.addEventListener('fetch', (event) => {
         .catch(() => caches.match(request))
     );
   }
+});
+
+// =========================================================================
+// True Background Web Push Handler (fires even when phone is locked/closed)
+// =========================================================================
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'BODYFLOW Reminder',
+    body: 'Check in with your daily balance.',
+    tag: 'bodyflow-push',
+    url: '/home/',
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch {
+      const text = event.data.text();
+      if (text) payload.body = text;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icons/icon-192.png?v=3',
+      badge: '/icons/badge-96.png',
+      tag: payload.tag,
+      data: { url: payload.url || '/home/' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/home/';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.focus();
+          if ('navigate' in client) {
+            return client.navigate(targetUrl).catch(() => client);
+          }
+          return client;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });
