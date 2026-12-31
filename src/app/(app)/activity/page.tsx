@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Activity, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { addWorkoutLog, deleteWorkoutLog, getWorkoutLogs } from '@/services/bodyflowService';
+import { getLocalDateKey } from '@/lib/date';
 import type { WorkoutLog } from '@/lib/types/database';
 import { Button, Card, Input, Select, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
@@ -22,7 +23,7 @@ export default function ActivityPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(getLocalDateKey());
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<WorkoutLog['category']>('strength');
   const [durationMinutes, setDurationMinutes] = useState('45');

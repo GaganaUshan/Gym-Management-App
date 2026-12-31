@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Activity, ArrowUpRight, GitBranch, Sparkles, Utensils } from 'lucide-react';
 import type { BodyJourneyStage, HydrationLog, MealLog, WorkoutLog } from '@/lib/types/database';
 import type { MotivationAvatar } from '@/lib/avatars';
+import { getLocalDateKey } from '@/lib/date';
 import dashStyles from '@/components/dashboard/DashboardHero.module.css';
 import styles from './MobileViews.module.css';
 
@@ -46,7 +47,7 @@ export function MobileHomeView({
   const last5 = Array.from({ length: 5 }, (_, idx) => {
     const d = new Date();
     d.setDate(d.getDate() - (4 - idx));
-    const iso = d.toISOString().slice(0, 10);
+    const iso = getLocalDateKey(d);
     const dayLabel = d.toLocaleDateString('en-US', { weekday: 'short' });
     const fullDate = d.toLocaleDateString('en-US', {
       weekday: 'short',

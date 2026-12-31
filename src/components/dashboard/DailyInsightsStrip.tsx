@@ -6,6 +6,7 @@ import { Check, Clock, Droplets, Plus, Sparkles } from 'lucide-react';
 import type { EatingSlotPlan } from '@/lib/calculations/nutritionEngine';
 import type { HydrationLog, MealLog, NutrientKey, WorkoutLog } from '@/lib/types/database';
 import { Button, Card } from '@/components/ui';
+import { getLocalDateKey } from '@/lib/date';
 import styles from './DashboardHero.module.css';
 
 interface DailyInsightsStripProps {
@@ -33,7 +34,7 @@ export function DailyInsightsStrip({
   addingWater,
   onAddWater,
 }: DailyInsightsStripProps) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateKey();
   const todayWaterMl = hydrationLogs.find((h) => h.date === today)?.totalMl || 0;
 
   // Determine which meal slot is roughly active/next based on current hour
@@ -82,7 +83,7 @@ export function DailyInsightsStrip({
   const last3Days = Array.from({ length: 3 }, (_, idx) => {
     const d = new Date();
     d.setDate(d.getDate() - (2 - idx));
-    const iso = d.toISOString().slice(0, 10);
+    const iso = getLocalDateKey(d);
     const label =
       idx === 2 ? 'Today' : idx === 1 ? 'Yesterday' : d.toLocaleDateString('en-US', { weekday: 'short' });
     const hasWater = (hydrationLogs.find((h) => h.date === iso)?.totalMl || 0) >= 500;

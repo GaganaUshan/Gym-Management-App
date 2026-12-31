@@ -18,6 +18,7 @@ import {
   getMeasurements,
 } from '@/services/bodyflowService';
 import { calculateBmi } from '@/lib/calculations/bodyMetrics';
+import { getLocalDateKey } from '@/lib/date';
 import type { BodyMeasurement } from '@/lib/types/database';
 import { Button, Card, Input } from '@/components/ui';
 import styles from '../appPages.module.css';
@@ -28,7 +29,7 @@ export default function ProgressPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [recordedOn, setRecordedOn] = useState(new Date().toISOString().slice(0, 10));
+  const [recordedOn, setRecordedOn] = useState(getLocalDateKey());
   const [weightKg, setWeightKg] = useState('');
   const [waistCm, setWaistCm] = useState('');
   const [chestCm, setChestCm] = useState('');

@@ -50,6 +50,7 @@ import {
 } from '@/services/userService';
 import { getAssessment, getGoals } from '@/services/bodyflowService';
 import { buildNutritionPlan } from '@/lib/calculations/nutritionEngine';
+import { getLocalDateKey } from '@/lib/date';
 import type {
   AccentPreset,
   HydrationSettings,
@@ -375,6 +376,7 @@ export default function ProfilePage() {
       await updateUserPreferences(firebaseUser.uid, {
         hydration,
         reminders,
+        fastingAllowed: assessmentSchedule?.fastingAllowed ?? true,
         timezoneName: tz.timezoneName,
         timezoneOffsetMinutes: tz.timezoneOffsetMinutes,
         notifications: nextNotifs,
@@ -535,7 +537,7 @@ export default function ProfilePage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bodyflow-data-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `bodyflow-data-${getLocalDateKey()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

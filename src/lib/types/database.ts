@@ -120,6 +120,7 @@ export interface UserPreferences {
   planAcceptedAt?: string | null;
   hydration?: HydrationSettings;
   reminders?: ReminderScheduleSettings;
+  fastingAllowed?: boolean;
   timezoneName?: string;
   timezoneOffsetMinutes?: number;
   selectedNutrients?: NutrientKey[];

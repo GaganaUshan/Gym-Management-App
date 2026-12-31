@@ -40,6 +40,7 @@ import type {
   WorkoutLog,
 } from '@/lib/types/database';
 import { Button, Card, Input, ProgressBar, Select, Skeleton, StatusBadge } from '@/components/ui';
+import { getLocalDateKey } from '@/lib/date';
 import styles from '../appPages.module.css';
 
 const STATUS_LABEL: Record<BodyJourneyStage['status'], string> = {
@@ -155,7 +156,7 @@ export default function JourneyPage() {
     setSavingReview(true);
     try {
       const created = await addWeeklyReview(firebaseUser.uid, {
-        weekOf: new Date().toISOString().slice(0, 10),
+        weekOf: getLocalDateKey(),
         energyLevel,
         adherence,
         notes: reviewNotes.trim(),

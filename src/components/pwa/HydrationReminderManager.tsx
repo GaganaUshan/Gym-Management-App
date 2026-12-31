@@ -6,6 +6,7 @@ import { getUserPreferences } from '@/services/userService';
 import { getAssessment, getGoals, getMealLogs } from '@/services/bodyflowService';
 import { buildNutritionPlan } from '@/lib/calculations/nutritionEngine';
 import { resolveActiveAvatar } from '@/lib/avatars';
+import { getActivePushSubscription } from '@/lib/pwa/webPush';
 import type {
   CustomMotivationAvatar,
   HydrationSettings,
@@ -237,6 +238,11 @@ export function HydrationReminderManager() {
 
     const checkAndNotify = async () => {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+      // When true server-side Background Push is subscribed on this device,
+      // let the Cloudflare Push Worker handle scheduled delivery so we never double-buzz.
+      const activePushSub = await getActivePushSubscription();
+      if (activePushSub) return;
 
       const now = new Date();
       const curMin = now.getHours() * 60 + now.getMinutes();

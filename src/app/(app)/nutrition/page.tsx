@@ -29,6 +29,7 @@ import {
   type MealSlot,
   type SuggestedMeal,
 } from '@/lib/calculations/nutritionEngine';
+import { getLocalDateKey } from '@/lib/date';
 import type { BodyAssessment, FitnessGoal, MealLog } from '@/lib/types/database';
 import { Button, Card, Input, Modal, ProgressBar, Select, StatusBadge } from '@/components/ui';
 import styles from '../appPages.module.css';
@@ -106,7 +107,7 @@ export default function NutritionPage() {
   const [fastStartedAt, setFastStartedAt] = useState<number | null>(null);
   const [nowTs, setNowTs] = useState<number>(() => Date.now());
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateKey();
 
   useEffect(() => {
     if (!firebaseUser) return;

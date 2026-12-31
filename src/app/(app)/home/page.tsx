@@ -29,6 +29,7 @@ import {
 } from '@/services/bodyflowService';
 import { computeLiveJourneyStages } from '@/lib/calculations/journeyEngine';
 import { buildNutritionPlan } from '@/lib/calculations/nutritionEngine';
+import { getLocalDateKey } from '@/lib/date';
 import type {
   BodyAssessment,
   BodyJourneyStage,
@@ -117,7 +118,7 @@ export default function HomeDashboardPage() {
   }, [firebaseUser, profile, setAvatarId, setCustomAvatar]);
 
   const now = new Date();
-  const today = now.toISOString().slice(0, 10);
+  const today = getLocalDateKey(now);
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const fullName = profile?.fullName || 'BODYFLOW Member';

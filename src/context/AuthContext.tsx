@@ -137,6 +137,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!auth) return;
     await signOut(auth);
     setProfile(null);
+    try {
+      localStorage.removeItem('bodyflow_avatar_id');
+      localStorage.removeItem('bodyflow_custom_avatar');
+    } catch {
+      // ignore storage errors
+    }
   };
 
   return (

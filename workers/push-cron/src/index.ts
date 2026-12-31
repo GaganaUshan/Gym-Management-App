@@ -357,6 +357,8 @@ async function runReminderSweep(env: Env): Promise<{ checked: number; sent: numb
         }
       | undefined;
 
+    const fastingAllowed = prefs.fastingAllowed !== false;
+
     if (rem?.eatingWindowEnabled) {
       const openMin = parseHHMM(rem.windowOpenTime);
       const closeMin = parseHHMM(rem.windowCloseTime);
@@ -371,8 +373,10 @@ async function runReminderSweep(env: Env): Promise<{ checked: number; sent: numb
           },
         });
       }
+      // Respect health/safety guardrail: skip restrictive closing alerts if fastingAllowed === false
       const lead = rem.preCloseWarningMinutes || 0;
       if (
+        fastingAllowed &&
         closeMin !== null &&
         lead > 0 &&
         isInWindow(curMin, closeMin - lead) &&
@@ -389,6 +393,7 @@ async function runReminderSweep(env: Env): Promise<{ checked: number; sent: numb
         });
       }
       if (
+        fastingAllowed &&
         closeMin !== null &&
         isInWindow(curMin, closeMin) &&
         nextSentLog.window_close !== dateKey
@@ -541,11 +546,12 @@ export default {
       return Response.json({ ok: true, service: 'bodyflow-push-cron' });
     }
     if (url.pathname === '/run' && request.method === 'POST') {
-      if (env.CRON_MANUAL_SECRET) {
-        const auth = request.headers.get('x-cron-secret');
-        if (auth !== env.CRON_MANUAL_SECRET) {
-          return new Response('Unauthorized', { status: 401 });
-        }
+      if (!env.CRON_MANUAL_SECRET) {
+        return new Response('Manual trigger disabled (CRON_MANUAL_SECRET not set)', { status: 403 });
+      }
+      const auth = request.headers.get('x-cron-secret');
+      if (auth !== env.CRON_MANUAL_SECRET) {
+        return new Response('Unauthorized', { status: 401 });
       }
       const res = await runReminderSweep(env);
       return Response.json({ ok: true, ...res });
