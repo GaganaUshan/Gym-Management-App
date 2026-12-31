@@ -138,6 +138,23 @@ export default function HomeDashboardPage() {
     { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
   );
   const todayCalories = todayTotals.calories;
+  const todayWaterMl = hydrationLogs.find((h) => h.date === today)?.totalMl || 0;
+  const todayWorkoutMins = workouts
+    .filter((w) => w.date === today)
+    .reduce((sum, w) => sum + w.durationMinutes, 0);
+  const checkedMealSlots = (['Breakfast', 'Lunch', 'Dinner'] as const).filter((slot) =>
+    todayMeals.some((m) => m.mealLabel.toLowerCase() === slot.toLowerCase())
+  );
+  const setupComplete = Boolean(profile?.onboardingCompleted && goals.length > 0);
+  const todayDailyPct = Math.min(
+    100,
+    Math.round((checkedMealSlots.length / 3) * 40) +
+      Math.min(35, Math.round((todayWaterMl / Math.max(500, hydrationTargetMl)) * 35)) +
+      Math.min(25, Math.round((todayWorkoutMins / 30) * 25))
+  );
+  const todayPillarsDone =
+    (todayWaterMl >= 500 ? 1 : 0) + (todayMeals.length > 0 ? 1 : 0) + (todayWorkoutMins > 0 ? 1 : 0);
+
   const weekMinutes = workouts
     .filter((w) => Date.now() - new Date(w.date).getTime() <= 7 * 86400000)
     .reduce((sum, w) => sum + w.durationMinutes, 0);
@@ -162,7 +179,8 @@ export default function HomeDashboardPage() {
   // SVG Ring math (radius 52 -> circumference ~326.7)
   const ringRadius = 52;
   const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - journeyPct / 100);
+  const ringPct = setupComplete ? todayDailyPct : journeyPct;
+  const ringOffset = ringCircumference * (1 - ringPct / 100);
 
   return (
     <>
@@ -175,6 +193,9 @@ export default function HomeDashboardPage() {
           weekMinutes={weekMinutes}
           completedCount={completedCount}
           journeyPct={journeyPct}
+          setupComplete={setupComplete}
+          todayDailyPct={todayDailyPct}
+          todayPillarsDone={todayPillarsDone}
           focusedStage={focusedStage}
           meals={meals}
           workouts={workouts}
@@ -212,7 +233,11 @@ export default function HomeDashboardPage() {
                 <div className={dashStyles.heroBadges}>
                   <span className={dashStyles.heroPillAccent}>
                     <Sparkles size={11} />
-                    <span>Stage 0{focusedStage?.stageNumber ?? 1}</span>
+                    <span>
+                      {setupComplete
+                        ? `Today · ${todayDailyPct}%`
+                        : `Setup · Stage 0${focusedStage?.stageNumber ?? 1}`}
+                    </span>
                   </span>
                   <span className={dashStyles.heroPillGhost}>
                     {selectedAvatar ? selectedAvatar.name : `${greeting}, ${firstName}`}
@@ -257,96 +282,163 @@ export default function HomeDashboardPage() {
               )}
             </section>
 
-            {/* Interactive 7-Stage Journey Card */}
-            <Card padding="md">
-              <div className={styles.rowBetween} style={{ marginBottom: '0.55rem' }}>
-                <div>
-                  <span className={styles.dateLabel}>My Body Journey</span>
-                  <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-                    Stage 0{focusedStage?.stageNumber ?? 1} · {focusedStage?.title || 'Initial Assessment'}
-                  </h2>
-                </div>
-                {focusedStage && (
-                  <StatusBadge tone={focusedStage.status}>
-                    {focusedStage.status.replace('_', ' ')}
+            {/* Daily Rhythm Card (for registered users) OR Initial Setup Card (for new users) */}
+            {setupComplete ? (
+              <Card padding="md">
+                <div className={styles.rowBetween} style={{ marginBottom: '0.55rem' }}>
+                  <div>
+                    <span className={styles.dateLabel}>Daily Rhythm · {today}</span>
+                    <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                      Today&apos;s Balance
+                    </h2>
+                  </div>
+                  <StatusBadge tone={todayDailyPct >= 75 ? 'completed' : 'in_progress'}>
+                    {todayPillarsDone} / 3 Pillars
                   </StatusBadge>
-                )}
-              </div>
+                </div>
 
-              {loading ? (
-                <Skeleton height={86} />
-              ) : (
-                <>
-                  <div className={styles.railNodes} role="tablist" aria-label="Journey stages">
-                    {stages.map((s) => {
-                      const isSelected = s.stageNumber === selectedStage;
-                      const isDone = s.status === 'completed';
-                      return (
-                        <button
-                          key={s.stageKey}
-                          type="button"
-                          role="tab"
-                          aria-selected={isSelected}
-                          onClick={() => setSelectedStage(s.stageNumber)}
-                          className={[
-                            styles.railNodeBtn,
-                            isDone ? styles.railNodeDone : '',
-                            isSelected ? styles.railNodeActive : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                          title={s.title}
-                        >
-                          0{s.stageNumber}
-                        </button>
-                      );
-                    })}
-                  </div>
+                {loading ? (
+                  <Skeleton height={86} />
+                ) : (
+                  <>
+                    <div className={styles.pillRow} style={{ marginBottom: '0.6rem' }}>
+                      {(['Breakfast', 'Lunch', 'Dinner'] as const).map((slot) => {
+                        const done = checkedMealSlots.includes(slot);
+                        return (
+                          <Link
+                            key={slot}
+                            href="/nutrition"
+                            className={styles.modulePill}
+                            style={{
+                              background: done ? 'var(--volt)' : 'var(--bg-surface)',
+                              color: done ? 'var(--volt-ink)' : 'var(--text-secondary)',
+                              borderColor: done ? 'var(--volt)' : 'var(--line-subtle)',
+                              fontWeight: done ? 700 : 500,
+                            }}
+                          >
+                            <span>{done ? `✓ ${slot}` : slot}</span>
+                          </Link>
+                        );
+                      })}
+                      <span className={styles.modulePill}>
+                        Water {(todayWaterMl / 1000).toFixed(2)}L / {(hydrationTargetMl / 1000).toFixed(1)}L
+                      </span>
+                      <span className={styles.modulePill}>
+                        Move {todayWorkoutMins} min
+                      </span>
+                    </div>
 
-                  <div style={{ marginTop: '0.55rem' }}>
                     <ProgressBar
-                      value={journeyPct}
-                      label={`Journey Progress · ${completedCount} of 7 stages completed`}
+                      value={todayDailyPct}
+                      label={`Today's Balance · ${todayDailyPct}%`}
                     />
-                  </div>
 
-                  <div className={styles.actionsRow} style={{ marginTop: '0.75rem' }}>
-                    {focusedStage?.stageNumber === 1 && (
-                      <Link href="/onboarding">
-                        <Button variant="primary" size="sm">
-                          <ClipboardList size={14} />
-                          <span>{profile?.onboardingCompleted ? 'Update Assessment' : 'Start Assessment'}</span>
-                        </Button>
-                      </Link>
-                    )}
-                    {focusedStage?.stageNumber === 2 && (
-                      <Link href="/goals">
-                        <Button variant="primary" size="sm">
-                          <Target size={14} />
-                          <span>Manage Goals</span>
-                        </Button>
-                      </Link>
-                    )}
-                    {focusedStage?.stageNumber === 3 && (
+                    <div className={styles.actionsRow} style={{ marginTop: '0.75rem' }}>
                       <Link href="/nutrition">
                         <Button variant="primary" size="sm">
                           <Utensils size={14} />
-                          <span>Open Nutrition</span>
+                          <span>1-Tap Meal Check-In</span>
                         </Button>
                       </Link>
-                    )}
-                    {focusedStage && focusedStage.stageNumber >= 4 && (
+                      <Link href="/activity">
+                        <Button variant="secondary" size="sm">
+                          <Activity size={14} />
+                          <span>Log Activity</span>
+                        </Button>
+                      </Link>
                       <Link href="/journey">
-                        <Button variant="primary" size="sm">
+                        <Button variant="ghost" size="sm">
                           <ArrowRight size={14} />
-                          <span>Open {focusedStage.title}</span>
+                          <span>Weekly Review</span>
                         </Button>
                       </Link>
-                    )}
+                    </div>
+                  </>
+                )}
+              </Card>
+            ) : (
+              <Card padding="md">
+                <div className={styles.rowBetween} style={{ marginBottom: '0.55rem' }}>
+                  <div>
+                    <span className={styles.dateLabel}>Initial Setup</span>
+                    <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                      Stage 0{focusedStage?.stageNumber ?? 1} · {focusedStage?.title || 'Initial Assessment'}
+                    </h2>
                   </div>
-                </>
-              )}
-            </Card>
+                  {focusedStage && (
+                    <StatusBadge tone={focusedStage.status}>
+                      {focusedStage.status.replace('_', ' ')}
+                    </StatusBadge>
+                  )}
+                </div>
+
+                {loading ? (
+                  <Skeleton height={86} />
+                ) : (
+                  <>
+                    <div className={styles.railNodes} role="tablist" aria-label="Journey stages">
+                      {stages.map((s) => {
+                        const isSelected = s.stageNumber === selectedStage;
+                        const isDone = s.status === 'completed';
+                        return (
+                          <button
+                            key={s.stageKey}
+                            type="button"
+                            role="tab"
+                            aria-selected={isSelected}
+                            onClick={() => setSelectedStage(s.stageNumber)}
+                            className={[
+                              styles.railNodeBtn,
+                              isDone ? styles.railNodeDone : '',
+                              isSelected ? styles.railNodeActive : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                            title={s.title}
+                          >
+                            0{s.stageNumber}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div style={{ marginTop: '0.55rem' }}>
+                      <ProgressBar
+                        value={journeyPct}
+                        label={`Setup Progress · ${completedCount} of 7 stages completed`}
+                      />
+                    </div>
+
+                    <div className={styles.actionsRow} style={{ marginTop: '0.75rem' }}>
+                      {focusedStage?.stageNumber === 1 && (
+                        <Link href="/onboarding">
+                          <Button variant="primary" size="sm">
+                            <ClipboardList size={14} />
+                            <span>{profile?.onboardingCompleted ? 'Update User Info' : 'Start Assessment'}</span>
+                          </Button>
+                        </Link>
+                      )}
+                      {focusedStage?.stageNumber === 2 && (
+                        <Link href="/goals">
+                          <Button variant="primary" size="sm">
+                            <Target size={14} />
+                            <span>Set Your First Goal</span>
+                          </Button>
+                        </Link>
+                      )}
+                      {focusedStage && focusedStage.stageNumber >= 3 && (
+                        <Link href="/journey">
+                          <Button variant="primary" size="sm">
+                            <ArrowRight size={14} />
+                            <span>Open {focusedStage.title}</span>
+                          </Button>
+                        </Link>
+                      )}
+                    </div>
+                  </>
+                )}
+              </Card>
+            )}
 
             {/* Bottom Sleek Status Strip */}
             <div className={dashStyles.bottomStrip}>
@@ -454,9 +546,11 @@ export default function HomeDashboardPage() {
                   />
                 </svg>
                 <div className={dashStyles.ringCenter}>
-                  <span className={dashStyles.ringLabel}>Journey</span>
+                  <span className={dashStyles.ringLabel}>
+                    {setupComplete ? 'Today' : 'Setup'}
+                  </span>
                   <span className={`${dashStyles.ringValue} tabular-nums`}>
-                    {completedCount}/7
+                    {setupComplete ? `${todayDailyPct}%` : `${completedCount}/7`}
                   </span>
                 </div>
               </div>

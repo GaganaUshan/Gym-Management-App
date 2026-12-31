@@ -15,6 +15,9 @@ interface MobileHomeViewProps {
   weekMinutes: number;
   completedCount: number;
   journeyPct: number;
+  setupComplete: boolean;
+  todayDailyPct: number;
+  todayPillarsDone: number;
   focusedStage?: BodyJourneyStage;
   meals: MealLog[];
   workouts: WorkoutLog[];
@@ -29,6 +32,9 @@ export function MobileHomeView({
   weekMinutes,
   completedCount,
   journeyPct,
+  setupComplete,
+  todayDailyPct,
+  todayPillarsDone,
   focusedStage,
   meals,
   workouts,
@@ -82,7 +88,11 @@ export function MobileHomeView({
         <div className={dashStyles.mobileHeroCopy}>
           <span className={dashStyles.heroPillAccent} style={{ width: 'fit-content' }}>
             <Sparkles size={10} />
-            <span>Stage 0{focusedStage?.stageNumber ?? 1}</span>
+            <span>
+              {setupComplete
+                ? `Today · ${todayDailyPct}%`
+                : `Stage 0${focusedStage?.stageNumber ?? 1}`}
+            </span>
           </span>
           <h1 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', margin: '0.15rem 0 0' }}>
             Hello, {firstName}
@@ -196,7 +206,7 @@ export function MobileHomeView({
 
         <div className={styles.darkDrawer}>
           <div className={styles.drawerHeader}>
-            <span>My Body Journey</span>
+            <span>{setupComplete ? "Today's Rhythm" : 'Initial Setup'}</span>
             <Link
               href="/journey"
               style={{
@@ -208,27 +218,32 @@ export function MobileHomeView({
               }}
             >
               <GitBranch size={13} />
-              <span>Open</span>
+              <span>Journey</span>
             </Link>
           </div>
 
           <div
             className={styles.hatchedTrack}
             role="progressbar"
-            aria-valuenow={journeyPct}
+            aria-valuenow={setupComplete ? todayDailyPct : journeyPct}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div className={styles.hatchedFill} style={{ width: `${Math.max(12, journeyPct)}%` }}>
+            <div
+              className={styles.hatchedFill}
+              style={{ width: `${Math.max(12, setupComplete ? todayDailyPct : journeyPct)}%` }}
+            >
               <span className={styles.hatchedKnob} />
             </div>
           </div>
 
           <div className={styles.drawerBigRow}>
             <span className={`${styles.drawerBigVal} tabular-nums`}>
-              {completedCount} / 7 Stages
+              {setupComplete ? `${todayPillarsDone} / 3 Pillars` : `${completedCount} / 7 Setup`}
             </span>
-            <span className={`${styles.drawerBigMeta} tabular-nums`}>{journeyPct}% complete</span>
+            <span className={`${styles.drawerBigMeta} tabular-nums`}>
+              {setupComplete ? `${todayDailyPct}% today` : `${journeyPct}% complete`}
+            </span>
           </div>
 
           <div className={styles.bentoGrid}>
