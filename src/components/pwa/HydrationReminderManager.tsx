@@ -5,7 +5,12 @@ import { useAuth } from '@/context/AuthContext';
 import { getUserPreferences } from '@/services/userService';
 import { getAssessment, getGoals, getMealLogs } from '@/services/bodyflowService';
 import { buildNutritionPlan } from '@/lib/calculations/nutritionEngine';
-import type { HydrationSettings, ReminderScheduleSettings } from '@/lib/types/database';
+import { resolveActiveAvatar } from '@/lib/avatars';
+import type {
+  CustomMotivationAvatar,
+  HydrationSettings,
+  ReminderScheduleSettings,
+} from '@/lib/types/database';
 
 const DEFAULT_HYDRATION_CADENCE_MIN = 60;
 
@@ -113,6 +118,31 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   return Notification.requestPermission();
 }
 
+function resolveNotificationIconUrl(origin: string): string {
+  try {
+    const avatarId = localStorage.getItem('bodyflow_avatar_id');
+    const customRaw = localStorage.getItem('bodyflow_custom_avatar');
+    let customAvatar: CustomMotivationAvatar | null = null;
+    if (customRaw) {
+      try {
+        customAvatar = JSON.parse(customRaw) as CustomMotivationAvatar;
+      } catch {
+        customAvatar = null;
+      }
+    }
+    const active = resolveActiveAvatar(avatarId, customAvatar);
+    if (active?.image) {
+      if (active.image.startsWith('data:') || active.image.startsWith('http')) {
+        return active.image;
+      }
+      return `${origin}${active.image}`;
+    }
+  } catch {
+    // fallback to default app icon
+  }
+  return `${origin}/icons/icon-192.png?v=3`;
+}
+
 export async function showBodyflowNotification(
   title: string,
   body: string,
@@ -122,7 +152,7 @@ export async function showBodyflowNotification(
   if (Notification.permission !== 'granted') return false;
 
   const origin = window.location.origin;
-  const iconUrl = `${origin}/icons/icon-192.png?v=2`;
+  const iconUrl = resolveNotificationIconUrl(origin);
   const badgeUrl = `${origin}/icons/badge-96.png`;
 
   try {

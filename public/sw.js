@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bodyflow-shell-v7';
+const CACHE_NAME = 'bodyflow-shell-v8';
 const SHELL_ASSETS = [
   '/offline/',
   '/manifest.webmanifest',
@@ -77,6 +77,7 @@ self.addEventListener('push', (event) => {
     body: 'Check in with your daily balance.',
     tag: 'bodyflow-push',
     url: '/home/',
+    icon: '/icons/icon-192.png?v=3',
   };
 
   if (event.data) {
@@ -92,7 +93,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: '/icons/icon-192.png?v=3',
+      icon: payload.icon || '/icons/icon-192.png?v=3',
       badge: '/icons/badge-96.png',
       tag: payload.tag,
       data: { url: payload.url || '/home/' },

@@ -15,7 +15,19 @@ interface PushNotificationPayload {
   body: string;
   tag: string;
   url: string;
+  icon?: string;
 }
+
+const AVATAR_ICON_MAP: Record<string, string> = {
+  'sung-jinwoo': '/avatars/male/sung-jinwoo.png',
+  'toji-fushiguro': '/avatars/male/toji-fushiguro.png',
+  kokushibo: '/avatars/male/kokushibo.png',
+  'roronoa-zoro': '/avatars/male/roronoa-zoro.png',
+  sage: '/avatars/female/sage.png',
+  viper: '/avatars/female/viper.png',
+  'mikasa-ackerman': '/avatars/female/mikasa-ackerman.jpg',
+  ladybug: '/avatars/female/ladybug.png',
+};
 
 // ---------- Base64url & Google OAuth2 RS256 JWT (Pure Web Crypto) ----------
 
@@ -293,6 +305,9 @@ async function runReminderSweep(env: Env): Promise<{ checked: number; sent: numb
       if (v === dateKey) nextSentLog[k] = v;
     }
 
+    const avatarId = typeof prefs.motivationAvatarId === 'string' ? prefs.motivationAvatarId : '';
+    const notificationIcon = AVATAR_ICON_MAP[avatarId] || '/icons/icon-192.png?v=3';
+
     const toSend: { eventKey: string; payload: PushNotificationPayload }[] = [];
 
     // 1. Hourly Hydration
@@ -460,7 +475,10 @@ async function runReminderSweep(env: Env): Promise<{ checked: number; sent: numb
     let expired = false;
     let changed = false;
     for (const item of toSend) {
-      const status = await sendWebPush(env, pushSub, item.payload);
+      const status = await sendWebPush(env, pushSub, {
+        ...item.payload,
+        icon: item.payload.icon || notificationIcon,
+      });
       if (status === 'expired') {
         expired = true;
         break;
