@@ -236,13 +236,33 @@ export function HydrationReminderManager() {
       }
     };
 
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    const hasAnyLocalReminderEnabled = () =>
+      activeHydration.enabled ||
+      activeReminders.eatingWindowEnabled ||
+      activeReminders.mealRemindersEnabled ||
+      activeReminders.sleepReminderEnabled;
+
+    const stopTimer = () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+
     const checkAndNotify = async () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!hasAnyLocalReminderEnabled()) return;
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
 
       // When true server-side Background Push is subscribed on this device,
-      // let the Cloudflare Push Worker handle scheduled delivery so we never double-buzz.
+      // stop the local interval completely so zero client timers wake up.
       const activePushSub = await getActivePushSubscription();
-      if (activePushSub) return;
+      if (activePushSub) {
+        stopTimer();
+        return;
+      }
 
       const now = new Date();
       const curMin = now.getHours() * 60 + now.getMinutes();
@@ -403,23 +423,33 @@ export function HydrationReminderManager() {
       }
     };
 
+    const startIfNeeded = async () => {
+      stopTimer();
+      if (cancelled || !hasAnyLocalReminderEnabled()) return;
+      const activePushSub = await getActivePushSubscription();
+      if (activePushSub || cancelled) return;
+      await checkAndNotify();
+      if (!cancelled) {
+        timer = setInterval(checkAndNotify, 60000);
+      }
+    };
+
     loadSettings().then(() => {
-      if (!cancelled) checkAndNotify();
+      if (!cancelled) startIfNeeded();
     });
 
     const handleRefresh = () => {
       loadSettings().then(() => {
-        if (!cancelled) checkAndNotify();
+        if (!cancelled) startIfNeeded();
       });
     };
 
     window.addEventListener('bodyflow:reminders-updated', handleRefresh);
-    const timer = setInterval(checkAndNotify, 60000);
 
     return () => {
       cancelled = true;
       window.removeEventListener('bodyflow:reminders-updated', handleRefresh);
-      clearInterval(timer);
+      stopTimer();
     };
   }, [firebaseUser, profile]);
 

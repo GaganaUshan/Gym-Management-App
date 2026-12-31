@@ -171,6 +171,12 @@
   filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.38));
 }
 
+@media (max-width: 900px) {
+  .characterImg {
+    filter: none;
+  }
+}
+
 .characterFallback {
   position: relative;
   z-index: 2;

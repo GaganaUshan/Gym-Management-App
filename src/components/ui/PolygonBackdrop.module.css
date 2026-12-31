@@ -33,3 +33,10 @@
   transform-origin: center;
   animation: polygonDriftReverse 22s ease-in-out infinite;
 }
+
+@media (max-width: 900px), (prefers-reduced-motion: reduce) {
+  .driftSlow,
+  .driftReverse {
+    animation: none;
+  }
+}
