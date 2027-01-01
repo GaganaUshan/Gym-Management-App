@@ -21,6 +21,7 @@ import type {
   MealLog,
   WeeklyReview,
   WorkoutLog,
+  WorkoutSchedule,
 } from '@/lib/types/database';
 
 /* ---------------- Journey Stage Updates ---------------- */
@@ -272,4 +273,42 @@ export async function addWaterIntake(
   };
   await setDoc(ref, updated, { merge: true });
   return updated;
+}
+
+/* ---------------- Workout Schedules (Home & Gym Routines) ---------------- */
+export async function getWorkoutSchedules(userId: string): Promise<WorkoutSchedule[]> {
+  if (!db) return [];
+  const q = query(collection(db, 'users', userId, 'workout_plans'), orderBy('updatedAt', 'desc'));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<WorkoutSchedule, 'id'>) }));
+}
+
+export async function saveWorkoutSchedule(
+  userId: string,
+  input: Omit<WorkoutSchedule, 'id' | 'userId' | 'createdAt' | 'updatedAt'>,
+  existingId?: string
+): Promise<WorkoutSchedule> {
+  const now = new Date().toISOString();
+  if (!db) {
+    return {
+      id: existingId || `local-plan-${Date.now()}`,
+      userId,
+      ...input,
+      createdAt: now,
+      updatedAt: now,
+    };
+  }
+  if (existingId) {
+    const ref = doc(db, 'users', userId, 'workout_plans', existingId);
+    await setDoc(ref, { ...input, userId, updatedAt: now }, { merge: true });
+    return { id: existingId, userId, ...input, createdAt: now, updatedAt: now };
+  }
+  const payload = { ...input, userId, createdAt: now, updatedAt: now };
+  const ref = await addDoc(collection(db, 'users', userId, 'workout_plans'), payload);
+  return { id: ref.id, ...payload };
+}
+
+export async function deleteWorkoutSchedule(userId: string, scheduleId: string): Promise<void> {
+  if (!db) return;
+  await deleteDoc(doc(db, 'users', userId, 'workout_plans', scheduleId));
 }

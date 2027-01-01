@@ -219,6 +219,27 @@ export interface WorkoutLog {
   createdAt: string;
 }
 
+export interface WorkoutScheduleExercise {
+  id: string;
+  name: string;
+  sets: number;
+  reps: string; // e.g. "10" or "30s"
+  restSeconds: number; // customizable per exercise (e.g. 180 = 3 min)
+  weightKg?: number | null;
+}
+
+export interface WorkoutSchedule {
+  id: string;
+  userId: string;
+  title: string;
+  environment: 'home' | 'gym';
+  flowMode: 'circuit' | 'straight';
+  scheduledDays: string[]; // e.g. ['Mon', 'Wed', 'Fri']
+  exercises: WorkoutScheduleExercise[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const INITIAL_JOURNEY_STAGES: Omit<BodyJourneyStage, 'updatedAt'>[] = [
   {
     stageKey: 'initial_assessment',
