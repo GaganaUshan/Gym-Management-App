@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description:
     'BODYFLOW is a personal body and wellness management platform developed by CENTRAQUBE. Understand your body, define realistic goals, and build sustainable consistency.',
   applicationName: 'BODYFLOW',
-  manifest: '/manifest.webmanifest',
+  manifest: '/manifest.webmanifest?v=4',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',

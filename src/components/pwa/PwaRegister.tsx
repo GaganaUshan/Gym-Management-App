@@ -21,6 +21,15 @@ export function PwaRegister() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    // Ensure standalone PWA never holds a stale portrait orientation lock on tablets
+    try {
+      if (window.screen?.orientation && typeof window.screen.orientation.unlock === 'function') {
+        window.screen.orientation.unlock();
+      }
+    } catch {
+      // Ignore on browsers that disallow orientation.unlock()
+    }
+
     // 1. Online / Offline status tracking
     setIsOffline(!navigator.onLine);
     const onOffline = () => {
