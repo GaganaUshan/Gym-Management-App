@@ -6,6 +6,19 @@
   display: none;
 }
 
+/* Tablet Portrait (680px - 899px): balanced centered width so mobile sheet never stretches */
+@media (min-width: 680px) and (max-width: 899px) {
+  .mobileOnly {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .barsGrid {
+    height: 142px;
+    gap: 0.75rem;
+  }
+}
+
 @media (min-width: 900px) {
   .mobileOnly {
     display: none;

@@ -441,12 +441,35 @@
   cursor: pointer;
 }
 
-/* Desktop Viewport-Fitted Single-Screen HUD */
+/* Tablet Portrait (768px - 899px): roomy margins + comfortable floating dock */
+@media (min-width: 768px) and (max-width: 899px) {
+  .chromeBar {
+    padding: max(0.65rem, env(safe-area-inset-top, 0px)) 1.5rem 0;
+  }
+
+  .canvas {
+    padding: 1.25rem 1.75rem calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobileQuickRail {
+    justify-content: center;
+  }
+
+  .floatingDock {
+    gap: 0.4rem;
+    padding: 0.4rem 0.6rem;
+  }
+}
+
+/* Tablet Landscape & Desktop Viewport-Fitted HUD (>= 900px) */
 @media (min-width: 900px) {
   .viewport {
     height: 100dvh;
     overflow: hidden;
-    padding: 0.75rem;
+    padding: max(0.65rem, env(safe-area-inset-top, 0px))
+      max(0.75rem, env(safe-area-inset-right, 0px))
+      max(0.65rem, env(safe-area-inset-bottom, 0px))
+      max(0.75rem, env(safe-area-inset-left, 0px));
   }
 
   .frame {
@@ -458,19 +481,27 @@
   }
 
   .chromeBar {
-    padding: 0.65rem 1.5rem 0;
+    padding: 0.6rem 1.15rem 0;
+    gap: 0.5rem;
   }
 
   .topPills {
     display: flex;
+    justify-content: flex-start;
+    gap: 0.28rem;
+  }
+
+  .chromePill {
+    padding: 0.38rem 0.64rem;
+    font-size: 0.73rem;
   }
 
   .profileChip {
-    padding: 0.25rem 0.75rem 0.25rem 0.28rem;
+    padding: 0.24rem;
   }
 
   .profileName {
-    display: inline;
+    display: none;
   }
 
   .mobileMenuBtn,
@@ -488,7 +519,39 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     border-radius: 0 22px 22px 22px;
+    padding: 1.25rem 1.5rem 1.25rem;
+    gap: 1.15rem;
+  }
+}
+
+/* Full Desktop & Large iPad Pro Landscape (>= 1160px) */
+@media (min-width: 1160px) {
+  .chromeBar {
+    padding: 0.65rem 1.5rem 0;
+    gap: 0.65rem;
+  }
+
+  .topPills {
+    justify-content: center;
+    gap: 0.35rem;
+  }
+
+  .chromePill {
+    padding: 0.42rem 0.78rem;
+    font-size: 0.76rem;
+  }
+
+  .profileChip {
+    padding: 0.25rem 0.75rem 0.25rem 0.28rem;
+  }
+
+  .profileName {
+    display: inline;
+  }
+
+  .canvas {
     padding: 1.5rem 2rem 1.25rem;
     gap: 1.25rem;
   }

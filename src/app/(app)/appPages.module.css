@@ -251,6 +251,7 @@
   gap: 1rem;
 }
 
+/* Tablet Portrait (768px - 1023px): comfortable 2-column grids */
 @media (min-width: 768px) {
   .telemetryBar {
     flex-direction: row;
@@ -261,6 +262,21 @@
   .metricsStrip {
     display: flex;
     flex-wrap: wrap;
+    gap: 1.25rem 1.75rem;
+  }
+
+  .grid2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Tablet Landscape & Desktop (>= 1024px): full 3-column & asymmetric bento grids */
+@media (min-width: 1024px) {
+  .metricsStrip {
     gap: 1.5rem 2.25rem;
   }
 
@@ -269,6 +285,6 @@
   }
 
   .grid3 {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
